@@ -657,6 +657,36 @@
   .lbox, .crop { --ink: #12151f; --edge: #2a3148; --paper: #e9e3d0; --gold: #c9982e;
     font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
   .lbox *, .crop * { box-sizing: border-box; }
+  /* picture gallery: every picture of a character in a grid that scrolls; the viewer opens over it */
+  .pgal { position: fixed; inset: 0; z-index: 290; background: rgba(4,5,9,.985); display: flex; flex-direction: column;
+          opacity: 0; transition: opacity .18s ease; color: #e9e3d0;
+          font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .pgal.on { opacity: 1; }
+  .pgal * { box-sizing: border-box; }
+  .pghead { display: flex; align-items: center; gap: 10px; background: #12151f; border-bottom: 1px solid #2a3148;
+            padding: calc(10px + env(safe-area-inset-top)) 12px 10px 16px; }
+  .pgtitles { flex: 1; min-width: 0; }
+  .pgtitle { font-family: Georgia, serif; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pgsub { font-size: 12px; color: #b9ad94; margin-top: 2px; }
+  .pgx { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25);
+         background: rgba(20,24,36,.7); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+  .pggrid { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+            width: 100%; max-width: 1100px; margin: 0 auto; align-content: start;
+            padding: 14px 12px calc(24px + env(safe-area-inset-bottom));
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 10px; }
+  html.desk .pggrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .pgcell { background: none; border: 0; padding: 0; margin: 0; text-align: left; color: inherit; cursor: pointer; font: inherit; }
+  .pgimg { position: relative; aspect-ratio: 3 / 4; border-radius: 9px; overflow: hidden; background: #1b2032; border: 1px solid #2a3148; }
+  .pgimg img, .pgimg svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pgcell.cur .pgimg { border-color: #c9982e; box-shadow: 0 0 0 2px #c9982e; }
+  .pgcell:active .pgimg { transform: scale(.97); }
+  .pgbadges { position: absolute; left: 5px; top: 5px; right: 5px; display: flex; flex-wrap: wrap; gap: 3px; pointer-events: none; }
+  .pgbadge { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 9px; background: rgba(201,152,46,.94); color: #12151f; }
+  .pgbadge.alt { background: rgba(18,21,31,.85); color: #e9e3d0; border: 1px solid rgba(255,255,255,.2); }
+  .pgcap { font-size: 11.5px; line-height: 1.25; color: #cfc9b6; margin-top: 5px; overflow: hidden;
+           display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .pgnone { grid-column: 1 / -1; color: #b9ad94; font-size: 14px; text-align: center; padding: 30px 10px; }
+  .xfpgal { display: block; width: 100%; margin: 6px 0; }
   /* full-screen picture viewer: pinch or double-tap to zoom, drag to pan */
   .lbox { position: fixed; inset: 0; z-index: 300; background: rgba(4,5,9,.97); display: none;
           overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -790,7 +820,7 @@
   .pcard { position: absolute; margin: 0; cursor: zoom-in;
            transition: transform .45s cubic-bezier(.2,.8,.2,1), opacity .35s ease; transform-origin: 0 0; }
   .pcard.main { z-index: 20; }
-  .pstackcards:not(.open) .pcard:not(.main) { pointer-events: none; }
+  .pstackcards:not(.open) .pcard:not(.main) { cursor: pointer; }
   /* opened, the pictures come four at a time; the other pages wait off to the sides */
   .pstackcards.open { overflow-x: clip; }
   .pstackcards.open { touch-action: pan-y; }   /* up-down scrolls the page; sideways moves the pictures */
@@ -3597,10 +3627,8 @@
          + '<button class="dskarrow" data-pspg="1" aria-label="More pictures">\u203a</button></div>';
     }
     if (others.length) {
-      h += '<button class="cstackbtn" aria-expanded="' + (STACK_OPEN ? "true" : "false") + '">'
-         + '<span class="cstackarr">\u25be</span> <span class="cstacklab">'
-         + (STACK_OPEN ? "Pack away" : others.length + " more " + (others.length === 1 ? "picture" : "pictures"))
-         + "</span></button>";
+      h += '<button class="cstackbtn" aria-haspopup="dialog">'
+         + '<span class="cstackarr">\u25a6</span> <span class="cstacklab">See all ' + real.length + " pictures</span></button>";
     }
     return h;
   }
@@ -3792,21 +3820,12 @@
       }, { passive: false });
     })();
     var btn = wrap.querySelector(".cstackbtn");
-    if (btn) btn.addEventListener("click", function () {
-      STACK_OPEN = !STACK_OPEN;
-      if (!STACK_OPEN) STACK_PG.x = 0;   // opened again, it starts from the first four
-      wrap.__mlHtml = stackHTML(id, e);
-      wrap.querySelector(".pstackcards").classList.toggle("open", STACK_OPEN);
-      btn.setAttribute("aria-expanded", STACK_OPEN ? "true" : "false");
-      var n = wrap.querySelectorAll(".pcard").length - 1;
-      btn.querySelector(".cstacklab").textContent = STACK_OPEN ? "Pack away"
-        : n + " more " + (n === 1 ? "picture" : "pictures");
-      stackLayout(wrap, true);
-    });
+    if (btn) btn.addEventListener("click", function () { picGallery(id, { e: e }); });
     wrap.querySelectorAll(".pcard").forEach(function (c) {
       c.addEventListener("click", function () {
         var box = c.closest(".pstackcards");
-        if (!c.classList.contains("main") && !box.classList.contains("open")) return;
+        // the cards tucked under the main one open the gallery
+        if (!c.classList.contains("main") && !box.classList.contains("open")) { picGallery(id, { e: e }); return; }
         var im = c.querySelector("img");
         if (!im || im.style.display === "none") return;
         var ix = +c.getAttribute("data-ix");
@@ -3819,6 +3838,73 @@
     var w = document.getElementById("cstack");
     if (w) stackLayout(w, false);
   });
+
+  /* The picture gallery: every picture of a character in a grid that scrolls up and down.
+     Browsing, a tap opens the picture in the viewer with all its tools (assign, crop, focus,
+     make default, rename, remove), over the gallery, which refreshes when the viewer closes.
+     opts.pick(img) turns it into a picker: a tap hands the picture back and closes it. */
+  var PGAL = null;
+  function picGallery(id, opts) {
+    opts = opts || {};
+    if (PGAL) return;
+    var el = document.createElement("div");
+    el.className = "pgal";
+    el.setAttribute("role", "dialog");
+    document.body.appendChild(el);
+    PGAL = { el: el, id: id, opts: opts };
+    pgalDraw();
+    el.addEventListener("click", function (ev) {
+      if (ev.target.closest(".pgx")) { goBack(); return; }
+      var c = ev.target.closest("[data-pgix]");
+      if (!c) return;
+      var ix = +c.getAttribute("data-pgix"), img = realImgs(id)[ix];
+      if (!img) return;
+      if (opts.pick) { opts.pick(img); goBack(); return; }
+      var im = c.querySelector("img");
+      var src = im && im.style.display !== "none" ? im.getAttribute("src") : img.u;
+      openLightbox(src, charName(id) + " \u00b7 " + (img.l || "Image"), { id: id, ix: ix });
+    });
+    function onKey(ev) { if (ev.key === "Escape" && PGAL && PGAL.el === el && !LB_IS_OPEN()) { ev.preventDefault(); goBack(); } }
+    document.addEventListener("keydown", onKey);
+    pushScreen(function () {
+      document.removeEventListener("keydown", onKey);
+      if (PGAL && PGAL.el === el) PGAL = null;
+      el.classList.remove("on");
+      setTimeout(function () { el.remove(); }, 200);
+    }, true);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("on"); }); });
+  }
+  function LB_IS_OPEN() { return !!(LB && document.querySelector(".lbox.open")); }
+  function pgalDraw() {
+    if (!PGAL) return;
+    var id = PGAL.id, o = PGAL.opts, real = realImgs(id), sl = {};
+    try { sl = slotsFor(id) || {}; } catch (e) {}
+    var cur = null;
+    try { cur = o.e != null ? stackMain(id, o.e) : null; } catch (e) {}
+    var grid = PGAL.el.querySelector(".pggrid"), top = grid ? grid.scrollTop : 0;
+    var h = '<div class="pghead"><div class="pgtitles"><div class="pgtitle">' + esc(o.title || charName(id)) + "</div>"
+          + '<div class="pgsub">' + esc(o.sub || (real.length + (real.length === 1 ? " picture" : " pictures") + " \u00b7 tap one to view, assign or crop")) + "</div></div>"
+          + '<button class="pgx" type="button" aria-label="Close">\u2715</button></div><div class="pggrid">';
+    if (!real.length) h += '<div class="pgnone">No pictures yet. Add one from the profile.</div>';
+    real.forEach(function (x, i) {
+      var badges = "", n = 0;
+      Object.keys(sl).forEach(function (k) { if (sl[k] && sl[k][0] === x.u) n++; });
+      if (i === 0) badges += '<span class="pgbadge">default</span>';
+      if (o.mark && o.mark === x.u) badges += '<span class="pgbadge">in use</span>';
+      else if (cur && cur.u === x.u && i !== 0) badges += '<span class="pgbadge">this version</span>';
+      if (n) badges += '<span class="pgbadge alt">assigned \u00b7 ' + n + "</span>";
+      var on = (o.mark && o.mark === x.u) || (!o.mark && cur && cur.u === x.u);
+      h += '<button class="pgcell' + (on ? " cur" : "") + '" type="button" data-pgix="' + i + '"><div class="pgimg">'
+         + portraitHTML(id, x, 200, 266) + (badges ? '<div class="pgbadges">' + badges + "</div>" : "")
+         + '</div><div class="pgcap">' + esc(x.l || "Image") + "</div></button>";
+    });
+    h += "</div>";
+    PGAL.el.innerHTML = h;
+    grid = PGAL.el.querySelector(".pggrid");
+    if (grid && top) grid.scrollTop = top;
+  }
+  // after the viewer closes (a picture assigned, cropped, renamed or removed), the gallery catches up
+  function pgalRefresh() { if (PGAL && !PGAL.opts.pick) pgalDraw(); }
 
   /* The zoomed view's picture tools. Ticking assignments saves as you go and leaves
      the list open, so one pass covers every Earth and entry the picture belongs to. */
@@ -11021,11 +11107,7 @@
       var how = side[1].how === "yours" ? "Your pick" : side[1].how === "ledger" ? "Set in the ledger" : "Automatic";
       h += '<div class="xfpcol"><div class="xfplab">' + side[0] + ' <span>\u00b7 ' + how + "</span></div>";
       h += '<div class="xfpthumb">' + portraitHTML(id, side[1].img, 150, 150) + "</div>";
-      if (imgs.length) {
-        h += '<select class="csearch xfpsel" data-xfpick="' + i + '" data-xfid="' + esc(id) + '"' + st + '><option value="">Choose one of their pictures\u2026</option>';
-        imgs.forEach(function (x, j) { h += '<option value="' + j + '">' + esc(x.l || "Picture " + (j + 1)) + "</option>"; });
-        h += "</select>";
-      }
+      if (imgs.length) h += '<button class="mini xfpgal" type="button" data-xfgal="' + i + '" data-xfid="' + esc(id) + '"' + st + '>\u25a6 Choose from their pictures</button>';
       h += '<input class="csearch" type="url" id="xfpurl' + si + "_" + i + '" placeholder="https://\u2026 image link">';
       h += '<div class="xfpbtns"><button class="mini" type="button" data-xfurl="' + i + '" data-xfid="' + esc(id) + '"' + st + '>Use link</button>';
       h += '<label class="mini xfpup">Upload<input type="file" accept="image/*" class="uplin" data-xfup="' + i + '" data-xfid="' + esc(id) + '"' + st + '></label>';
@@ -11038,6 +11120,17 @@
   document.addEventListener("click", function (ev) {
     var t = ev.target, b;
     if (!t || !t.closest) return;
+    if ((b = t.closest("[data-xfgal]"))) {
+      var gid = b.getAttribute("data-xfid"), gsi = +(b.getAttribute("data-xfst") || 0), side = +b.getAttribute("data-xfgal");
+      var pp = xfPicsFor(gid, gsi), now = side ? pp.after : pp.before, r = revealStage(gid, gsi);
+      picGallery(gid, {
+        title: (side ? "After" : "Before") + " picture",
+        sub: side && !revealStageDone(gid, gsi) ? "Tap a picture to use it" : (side ? xfNewName(gid, gsi) : r.name) + " \u00b7 tap a picture to use it",
+        mark: now && now.img && now.img.u,
+        pick: function (img) { xfSetPic(gid, gsi, side, img.u); }
+      });
+      return;
+    }
     if ((b = t.closest("[data-xfurl]"))) {
       var si = +(b.getAttribute("data-xfst") || 0), i = +b.getAttribute("data-xfurl");
       var inp = document.getElementById("xfpurl" + si + "_" + i), u = ((inp && inp.value) || "").trim();
@@ -12308,7 +12401,7 @@
      the file (the next version number) with them built in. */
   /*ML_USER_EDITS_BEGIN*/var USER_EDITS = {"v":1,"ops":[{"op":"name","id":"sam78","name":"Sam (Swift's enforcer)"},{"op":"rowedit","t":"The Incredible Hulk (1978) \u2014 Season 3","n":7,"id":"sam78","actor":"Jon Cedar","note":"Credited as \"Sam\""},{"op":"untag","t":"The Incredible Hulk (1978) \u2014 Season 3","n":8,"id":"croft78"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jimhammond","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jimhammond","actor":"","note":"in a painting"},{"op":"char","id":"allisonhogan","name":"Allison Hogan","e":"616"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"allisonhogan","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"allisonhogan","actor":"Orla Brady","note":"avatar image"},{"op":"char","id":"edithmarks","name":"Edith Marks","e":"616"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"edithmarks","note":"avatar image"},{"op":"rowedit","t":"VisionQuest","n":3,"id":"edithmarks","actor":"Emily Hampshire","note":"avatar image"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jarvis","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jarvis","actor":"James D'Arcy","note":"avatar image"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jarvis_ai","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jarvis_ai","actor":"James D'Arcy","note":"mentioned"},{"op":"char","id":"drjosephinecarrington","name":"Dr. Josephine Carrington","e":"616"},{"op":"add","t":"VisionQuest","n":4,"actor":"","id":"drjosephinecarrington","note":"Mentioned"},{"op":"rowedit","t":"VisionQuest","n":4,"id":"drjosephinecarrington","actor":"T'Nia Miller","note":"Mentioned"},{"op":"intro","id":"allisonhogan","e":"616","text":"Allison Hogan is a woman from Tony Stark's life, and the real person he modelled F.R.I.D.A.Y.'s face and voice on."},{"op":"note","id":"allisonhogan","e":"616","u":"VisionQuest#3","text":"F.R.I.D.A.Y. reveals that Tony built her avatar in Allison Hogan's image, one of several of his AIs modelled on people he knew."},{"op":"intro","id":"edithmarks","e":"616","text":"Edith Marks is a test pilot whose life was marred by tragedy, and the real person behind E.D.I.T.H.'s face and voice."},{"op":"note","id":"edithmarks","e":"616","u":"VisionQuest#3","text":"F.R.I.D.A.Y. reveals that E.D.I.T.H. was modelled on her. It leaves E.D.I.T.H. wondering how much of who she is was ever her own."},{"op":"intro","id":"drjosephinecarrington","e":"616","text":"Dr. Josephine \u201cJo\u201d Carrington was an AI researcher who died of natural causes in 2008."},{"op":"note","id":"drjosephinecarrington","e":"616","u":"VisionQuest#4","text":"She was part of the research team behind the first synthetic consciousness. Years after her death, the colleagues she worked with are being killed one by one by the Butcherbird, a synthezoid built in her image, who claims to be her and says the team betrayed her."},{"op":"note","id":"jarvis","e":"616","u":"VisionQuest#3","text":"Decades later, F.R.I.D.A.Y. reveals that Tony modelled J.A.R.V.I.S. on him, the butler who looked after the Stark family, and gave the AI his face and voice."},{"op":"char","id":"selene78","name":"Selene","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":10,"actor":"Paulene Myers","role":"Selene","id":"selene78","note":""},{"op":"char","id":"louie78","name":"Louie","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":10,"actor":"Jarrod Johnson","role":"Louie","id":"louie78","note":""},{"op":"intro","id":"selene78","e":"400005","text":"Selene is an elderly woman in Dr. DuBois's New Orleans neighbourhood, and a believer in voodoo."},{"op":"note","id":"selene78","e":"400005","u":"The Incredible Hulk (1978) \u2014 Season 3#10","text":"For all her faith in Babalao, she takes her grandson Louie to Dr. DuBois for the series of injections he needs, against the dangerous disease that seems to have killed his brother. When Babalao orders her to kill the paralysed DuBois in a ritual, she refuses."},{"op":"intro","id":"louie78","e":"400005","text":"Louie is Selene's young grandson."},{"op":"note","id":"louie78","e":"400005","u":"The Incredible Hulk (1978) \u2014 Season 3#10","text":"He has a dangerous disease, apparently the one that killed his brother, and needs a series of injections over a short time. His grandmother brings him to Dr. DuBois for them."},{"op":"name","id":"raymond78","name":"Raymond Harmell"},{"op":"name","id":"gary78","name":"Gary (Slaters Heist)"},{"op":"name","id":"jim78","name":"Jim (Slaters Heist)"},{"op":"char","id":"sarekslater78","name":"Sarek Slater","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":11,"actor":"Mark Lenard","role":"Mr. Slater","id":"sarekslater78","note":"credited as \u201cMr. Slater\u201d"},{"op":"hc","id":"sarekslater78","e":"400005","paras":["Character's first name is a reference to the actor's Star Trek role"]},{"op":"intro","id":"sarekslater78","e":"400005","text":"Sarek Slater owns Slater's, a department store in Philadelphia."},{"op":"untag","t":"The Incredible Hulk (1978) \u2014 Season 3","n":18,"id":"johnnywolff78"},{"op":"char","id":"fats78","name":"Fats (Sam Monte's nephew)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":22,"actor":"Phil Rubenstein","role":"Fats","id":"fats78","note":""},{"op":"char","id":"rhondawilkes78","name":"Rhonda Wilkes","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":22,"actor":"Sheila Larken","role":"Rhonda Wilkes","id":"rhondawilkes78","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"bucky","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"erskine","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"kruger","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"redskull","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"antiquelady","note":""},{"op":"name","id":"adamwelsh78","name":"Capt. Adam Welsh"},{"op":"char","id":"drjasonspath78","name":"Dr. Jason Spath","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":2,"actor":"Arthur Rosenberg","role":"Dr. Jason Spath","id":"drjasonspath78","note":""},{"op":"char","id":"drjohnzeiderman78","name":"Dr. John Zeiderman","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":2,"actor":"Whit Bissell","role":"Dr. John Zeiderman","id":"drjohnzeiderman78","note":""},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"tony"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"blackknight"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"enchantress"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"executioner"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"melter"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"thor"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"hank"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"janet"},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":5,"actor":"","id":"jarvis","note":""},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":5,"id":"namor"},{"op":"add","t":"VisionQuest","n":6,"actor":"","id":"drjosephinecarrington","note":""},{"op":"rowedit","t":"VisionQuest","n":6,"id":"drjosephinecarrington","actor":"T'Nia Miller","note":"in Jocasta's memories"},{"op":"note","id":"drjosephinecarrington","e":"616","u":"VisionQuest#6","text":"In the memories Jocasta shows Ultron, Jo's father dies of a degenerative brain disease and she turns to neuroscience and AI. Her scanned brain becomes the blueprint for Markridge's first AI and a plan to give everyone a nanobot companion. When she falls ill with the same disease, her colleagues sell the work to Stark Industries, and the nanobots are locked away behind their biometric keys."},{"op":"untag","t":"Fantastic Four (1967 animated series)","n":2,"id":"baronhugo67"},{"op":"char","id":"jean78","name":"Jean (skydiver)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":3,"actor":"Kelly Harmon","role":"Jean","id":"jean78","note":""},{"op":"char","id":"turner78","name":"Turner (skydiving-show pilot)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":3,"actor":"Michael Swan","role":"Turner","id":"turner78","note":""},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":2,"actor":"","id":"tracee","note":"","sg":1},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":2,"actor":"","id":"keanukielbasa","note":"","sg":1},{"op":"char","id":"alex78","name":"Alex (La Fronte's associate)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":6,"actor":"Sandy McPeak","role":"Alex","id":"alex78","note":""},{"op":"char","id":"callahan78","name":"Callahan (garage owner)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Dick O'Neill","role":"Callahan","id":"callahan78","note":""},{"op":"char","id":"leo78","name":"Leo (Joe Conti's old crew chief)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Lee De Broux","role":"Leo","id":"leo78","note":""},{"op":"char","id":"danny78","name":"Danny (Clyde's partner)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Frank Doubleday","role":"Danny","id":"danny78","note":""},{"op":"char","id":"clyde78","name":"Clyde (mobster)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Alex Rebar","role":"Clyde","id":"clyde78","note":""},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":7,"actor":"","id":"keanukielbasa","note":"","sg":1},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":8,"actor":"","id":"keanukielbasa","note":"","sg":1}]};/*ML_USER_EDITS_END*/
   /*ML_SHARED_PICS_BEGIN*/var SHARED_PICS = {};/*ML_SHARED_PICS_END*/
-  var LEDGER_VERSION = /*ML_V*/1188/*ML_V_END*/;
+  var LEDGER_VERSION = /*ML_V*/1189/*ML_V_END*/;
   var ML_PENDING_KEY = "mlUserEditsPending1", ML_SAVED_KEY = "mlUserEditsSavedAs1";
   var ML_PENDING = [];
 
@@ -13632,7 +13725,7 @@
         cropSaved = null;
         setTimeout(function () {
           if (!ctx.direct) goBack();     // leave the full-screen viewer too (unless it wasn't open)
-          setTimeout(function () { if (isKindKey(id)) rerenderFor(id); else if (charView === id) renderChars(); }, 60);
+          setTimeout(function () { if (isKindKey(id)) rerenderFor(id); else if (charView === id) renderChars(); try { pgalRefresh(); } catch (e) {} }, 60);
         }, 30);
       }
     };
@@ -13909,6 +14002,7 @@
         el.classList.remove("open"); img.removeAttribute("src");
         el.querySelector(".lbassign").classList.remove("open");
         if (stackDirty) { stackDirty = false; rerenderFor(LB_LASTID); }
+        try { pgalRefresh(); } catch (e) {}
       }
     };
     return LB;
