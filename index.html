@@ -261,6 +261,33 @@
                background: #2a2216; color: #f0d79a; border: 1px solid #c9982e; border-radius: 999px; padding: 6px 13px;
                font: 600 12.5px -apple-system, "Segoe UI", sans-serif; box-shadow: 0 4px 16px rgba(0,0,0,.45); cursor: pointer; white-space: nowrap; }
   .updbanner.on { transform: translate(-50%, 0); }
+  .xform { position: fixed; inset: 0; z-index: 500; display: flex; flex-direction: column; align-items: center; justify-content: center;
+           padding: calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+           background: radial-gradient(ellipse at center, #231a36 0%, #0b0912 62%, #050407 100%);
+           opacity: 0; transition: opacity .6s ease; cursor: pointer; -webkit-user-select: none; user-select: none; }
+  .xform.on { opacity: 1; }
+  .xfkick { font: 700 11.5px -apple-system, "Segoe UI", sans-serif; letter-spacing: .24em; text-transform: uppercase; color: #c9982e; margin-bottom: 22px; }
+  .xfstage { position: relative; width: min(74vw, 46vh, 360px); }
+  .xfstage::before { content: ""; display: block; padding-top: calc(100% + 86px); }
+  .xfside { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; }
+  .xfpic { width: 100%; aspect-ratio: 1 / 1; border-radius: 20px; overflow: hidden; background: #15111f;
+           box-shadow: 0 0 0 1px rgba(201,152,46,.35), 0 0 70px rgba(201,152,46,.22); }
+  .xfpic img, .xfpic svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .xfname { margin-top: 20px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(22px, 6.4vw, 32px); line-height: 1.15;
+            color: #f4e7c5; text-align: center; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+  .xfold, .xfnew { transition: opacity 3.2s ease, filter 3.2s ease, transform 3.2s ease; }
+  .xfnew { opacity: 0; filter: blur(16px) brightness(1.8); transform: scale(1.05); }
+  .xform.morph .xfold { opacity: 0; filter: blur(16px) grayscale(1); transform: scale(.95); }
+  .xform.morph .xfnew { opacity: 1; filter: none; transform: none; }
+  .xfwhere { margin-top: 26px; max-width: 520px; text-align: center; font: 500 13.5px -apple-system, "Segoe UI", sans-serif; color: #b9ad94; }
+  .xftap { margin-top: 14px; font: 600 12px -apple-system, "Segoe UI", sans-serif; letter-spacing: .08em; color: #8f846f;
+           opacity: 0; transition: opacity .8s ease; }
+  .xform.done .xftap { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .xfold, .xfnew, .xform, .xftap { transition: none; } }
+  .xfplay { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 10px; padding: 6px 13px; border-radius: 999px;
+            background: #2a2216; color: #f0d79a; border: 1px solid #c9982e; font: 600 12.5px -apple-system, "Segoe UI", sans-serif; cursor: pointer; }
+  .xfplay:hover { background: #3a2f1c; }
+  .xfspoil { color: #b9ad94; font-weight: 500; }
   .updot { width: 8px; height: 8px; border-radius: 50%; background: #f0b43c; box-shadow: 0 0 6px #f0b43c; flex: 0 0 auto; }
   .updswipe { position: relative; margin: 0 0 12px; border-radius: 12px; overflow: hidden; transition: height .25s ease, margin .25s ease, opacity .25s ease; }
   .updswipe.gone { margin-bottom: 0; opacity: 0; }
@@ -1632,6 +1659,8 @@
   var LBVER = 0;          // bumped whenever marks or read bios change, so cached "new" dots refresh
   var WATCHVER = 0;        // bumped only by watch marks (the character grid keeps itself until one changes)
   function setWatch(t, st) {
+    try { xfSeen(); } catch (e) {}
+    try { xfCheckSoon(); } catch (e) {}
     var k = watchKey(t);
     LBVER++; WATCHVER++;
     if (!state.log) state.log = {};
@@ -10768,6 +10797,115 @@
     var b = e.target && e.target.closest && e.target.closest("#drbtn");
     if (b) openDanger();
   });
+  /* ---------- transformations ----------
+     When a check-off completes a reveal in NAME_REVEALS (Talbot becoming Graviton), the
+     character's old name and picture fill the screen and slowly turn into the new ones.
+     state.revealsSeen remembers which have been shown; it starts out holding every reveal
+     already complete, so nothing watched before this existed replays. A reveal can carry
+     pics: [before, after] to choose the two pictures; otherwise the before picture is the
+     one for the continuity's first Earth and the after picture is the one set for the
+     revealing entry, if any. */
+  var XF_Q = [], XF_OPEN = false, XF_T = 0;
+  function xfSeen() {
+    if (!state.revealsSeen) {
+      state.revealsSeen = {};
+      Object.keys(NAME_REVEALS).forEach(function (id) { if (!revealPending(id)) state.revealsSeen[id] = 1; });
+    }
+    return state.revealsSeen;
+  }
+  function xfCheckSoon() { clearTimeout(XF_T); XF_T = setTimeout(xfCheck, 700); }
+  function xfCheck() {
+    if (ML_WHEN_OPEN) { XF_T = setTimeout(xfCheck, 600); return; }
+    var seen = xfSeen(), changed = false;
+    Object.keys(NAME_REVEALS).forEach(function (id) {
+      var done = !revealPending(id);
+      if (done && !seen[id]) { seen[id] = 1; XF_Q.push(id); changed = true; }
+      else if (!done && seen[id]) { delete seen[id]; changed = true; }
+    });
+    if (changed) { try { saveSoon(); } catch (e) {} }
+    xfNext();
+  }
+  function xfNext() {
+    if (XF_OPEN || !XF_Q.length) return;
+    var id = XF_Q.shift();
+    if (!NAME_REVEALS[id] || revealPending(id)) { xfNext(); return; }
+    xfShow(id);
+  }
+  // The label a character goes by once the change has happened.
+  function xfNewName(id) { return (CHARS[id] && CHARS[id].name) || CHAR_NAMES[id] || id; }
+  function xfShow(id) {
+    var r = NAME_REVEALS[id];
+    if (!r || XF_OPEN) return;
+    XF_OPEN = true;
+    var es = r.earths || [], e0 = es[0] || null, x = lbParse(r.at), ci = chunkInfo(x.t);
+    var before = null, after = null;
+    try { before = r.pics && r.pics[0] ? { u: r.pics[0], l: "Image" } : (e0 ? earthImg(id, e0) : charImgs(id)[0]); } catch (e) {}
+    try { after = r.pics && r.pics[1] ? { u: r.pics[1], l: "Image" } : imgForEntry(id, x.t, null, x.n === null ? "" : x.n); } catch (e) {}
+    if (!after || !after.u) { try { after = earthImg(id, es[es.length - 1] || e0) || before; } catch (e) { after = before; } }
+    var oldName = r.name, newName = xfNewName(id);
+    var where = x.n === null ? x.t : ((ci ? ci.show : x.t) + " \u00b7 " + lbSrc(r.at));
+    var el = document.createElement("div");
+    el.className = "xform";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-label", oldName + " becomes " + newName);
+    el.innerHTML = '<div class="xfkick">Transformation</div>'
+      + '<div class="xfstage">'
+      + '<div class="xfside xfold"><div class="xfpic">' + portraitHTML(id, before, 360, 360) + '</div><div class="xfname">' + esc(oldName) + '</div></div>'
+      + '<div class="xfside xfnew"><div class="xfpic">' + portraitHTML(id, after, 360, 360) + '</div><div class="xfname">' + esc(newName) + '</div></div>'
+      + '</div><div class="xfwhere">' + esc(where) + '</div><div class="xftap">Tap to continue</div>';
+    document.body.appendChild(el);
+    var fin = false, t1 = 0, t2 = 0;
+    function morph() { el.classList.add("morph"); clearTimeout(t2); t2 = setTimeout(function () { el.classList.add("done"); }, 3300); }
+    function finish(viaBack) {
+      if (fin) return;
+      fin = true;
+      clearTimeout(t1); clearTimeout(t2);
+      document.removeEventListener("keydown", onKey);
+      if (!viaBack) goBack();
+      el.classList.remove("on");
+      setTimeout(function () { el.remove(); XF_OPEN = false; xfNext(); }, 650);
+    }
+    function onKey(ev) { if (ev.key === "Escape" || ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); el.click(); } }
+    el.addEventListener("click", function () {
+      if (!el.classList.contains("morph")) { clearTimeout(t1); morph(); return; }
+      if (!el.classList.contains("done")) { el.classList.add("done"); return; }
+      finish(false);
+    });
+    document.addEventListener("keydown", onKey);
+    pushScreen(function () { finish(true); }, true);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("on"); }); });
+    t1 = setTimeout(morph, 1900);
+  }
+  function xfPlay(id) {
+    if (!NAME_REVEALS[id] || XF_OPEN) return;
+    if (!revealPending(id)) { xfShow(id); return; }
+    var el = document.createElement("div");
+    el.className = "mdlg";
+    el.innerHTML = '<div class="mdlg-in"><h4>Spoiler</h4><p>You haven\u2019t ticked off the episode where '
+      + esc(NAME_REVEALS[id].name) + ' changes yet. This shows what they become.</p>'
+      + '<button class="mdlg-b main" data-x="go">Watch anyway</button><button class="mdlg-b" data-x="no">Not yet</button></div>';
+    document.body.appendChild(el);
+    var fin = false;
+    function done(go, viaBack) {
+      if (fin) return;
+      fin = true;
+      if (!viaBack) goBack();
+      el.remove();
+      if (go) setTimeout(function () { xfShow(id); }, 60);
+    }
+    el.addEventListener("click", function (ev) {
+      var b = ev.target.closest && ev.target.closest("[data-x]");
+      if (b) done(b.getAttribute("data-x") === "go");
+      else if (ev.target === el) done(false);
+    });
+    pushScreen(function () { done(false, true); }, true);
+  }
+  document.addEventListener("click", function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest("[data-xfplay]");
+    if (!b) return;
+    ev.preventDefault(); ev.stopPropagation();
+    xfPlay(b.getAttribute("data-xfplay"));
+  }, true);
   function updBannerSoon() { clearTimeout(UPD_BT); UPD_BT = setTimeout(updBanner, 400); }
   function updBanner() {
     var n = 0;
@@ -11975,7 +12113,7 @@
      the file (the next version number) with them built in. */
   /*ML_USER_EDITS_BEGIN*/var USER_EDITS = {"v":1,"ops":[{"op":"name","id":"sam78","name":"Sam (Swift's enforcer)"},{"op":"rowedit","t":"The Incredible Hulk (1978) \u2014 Season 3","n":7,"id":"sam78","actor":"Jon Cedar","note":"Credited as \"Sam\""},{"op":"untag","t":"The Incredible Hulk (1978) \u2014 Season 3","n":8,"id":"croft78"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jimhammond","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jimhammond","actor":"","note":"in a painting"},{"op":"char","id":"allisonhogan","name":"Allison Hogan","e":"616"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"allisonhogan","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"allisonhogan","actor":"Orla Brady","note":"avatar image"},{"op":"char","id":"edithmarks","name":"Edith Marks","e":"616"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"edithmarks","note":"avatar image"},{"op":"rowedit","t":"VisionQuest","n":3,"id":"edithmarks","actor":"Emily Hampshire","note":"avatar image"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jarvis","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jarvis","actor":"James D'Arcy","note":"avatar image"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jarvis_ai","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jarvis_ai","actor":"James D'Arcy","note":"mentioned"},{"op":"char","id":"drjosephinecarrington","name":"Dr. Josephine Carrington","e":"616"},{"op":"add","t":"VisionQuest","n":4,"actor":"","id":"drjosephinecarrington","note":"Mentioned"},{"op":"rowedit","t":"VisionQuest","n":4,"id":"drjosephinecarrington","actor":"T'Nia Miller","note":"Mentioned"},{"op":"intro","id":"allisonhogan","e":"616","text":"Allison Hogan is a woman from Tony Stark's life, and the real person he modelled F.R.I.D.A.Y.'s face and voice on."},{"op":"note","id":"allisonhogan","e":"616","u":"VisionQuest#3","text":"F.R.I.D.A.Y. reveals that Tony built her avatar in Allison Hogan's image, one of several of his AIs modelled on people he knew."},{"op":"intro","id":"edithmarks","e":"616","text":"Edith Marks is a test pilot whose life was marred by tragedy, and the real person behind E.D.I.T.H.'s face and voice."},{"op":"note","id":"edithmarks","e":"616","u":"VisionQuest#3","text":"F.R.I.D.A.Y. reveals that E.D.I.T.H. was modelled on her. It leaves E.D.I.T.H. wondering how much of who she is was ever her own."},{"op":"intro","id":"drjosephinecarrington","e":"616","text":"Dr. Josephine \u201cJo\u201d Carrington was an AI researcher who died of natural causes in 2008."},{"op":"note","id":"drjosephinecarrington","e":"616","u":"VisionQuest#4","text":"She was part of the research team behind the first synthetic consciousness. Years after her death, the colleagues she worked with are being killed one by one by the Butcherbird, a synthezoid built in her image, who claims to be her and says the team betrayed her."},{"op":"note","id":"jarvis","e":"616","u":"VisionQuest#3","text":"Decades later, F.R.I.D.A.Y. reveals that Tony modelled J.A.R.V.I.S. on him, the butler who looked after the Stark family, and gave the AI his face and voice."},{"op":"char","id":"selene78","name":"Selene","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":10,"actor":"Paulene Myers","role":"Selene","id":"selene78","note":""},{"op":"char","id":"louie78","name":"Louie","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":10,"actor":"Jarrod Johnson","role":"Louie","id":"louie78","note":""},{"op":"intro","id":"selene78","e":"400005","text":"Selene is an elderly woman in Dr. DuBois's New Orleans neighbourhood, and a believer in voodoo."},{"op":"note","id":"selene78","e":"400005","u":"The Incredible Hulk (1978) \u2014 Season 3#10","text":"For all her faith in Babalao, she takes her grandson Louie to Dr. DuBois for the series of injections he needs, against the dangerous disease that seems to have killed his brother. When Babalao orders her to kill the paralysed DuBois in a ritual, she refuses."},{"op":"intro","id":"louie78","e":"400005","text":"Louie is Selene's young grandson."},{"op":"note","id":"louie78","e":"400005","u":"The Incredible Hulk (1978) \u2014 Season 3#10","text":"He has a dangerous disease, apparently the one that killed his brother, and needs a series of injections over a short time. His grandmother brings him to Dr. DuBois for them."},{"op":"name","id":"raymond78","name":"Raymond Harmell"},{"op":"name","id":"gary78","name":"Gary (Slaters Heist)"},{"op":"name","id":"jim78","name":"Jim (Slaters Heist)"},{"op":"char","id":"sarekslater78","name":"Sarek Slater","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":11,"actor":"Mark Lenard","role":"Mr. Slater","id":"sarekslater78","note":"credited as \u201cMr. Slater\u201d"},{"op":"hc","id":"sarekslater78","e":"400005","paras":["Character's first name is a reference to the actor's Star Trek role"]},{"op":"intro","id":"sarekslater78","e":"400005","text":"Sarek Slater owns Slater's, a department store in Philadelphia."},{"op":"untag","t":"The Incredible Hulk (1978) \u2014 Season 3","n":18,"id":"johnnywolff78"},{"op":"char","id":"fats78","name":"Fats (Sam Monte's nephew)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":22,"actor":"Phil Rubenstein","role":"Fats","id":"fats78","note":""},{"op":"char","id":"rhondawilkes78","name":"Rhonda Wilkes","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":22,"actor":"Sheila Larken","role":"Rhonda Wilkes","id":"rhondawilkes78","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"bucky","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"erskine","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"kruger","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"redskull","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"antiquelady","note":""},{"op":"name","id":"adamwelsh78","name":"Capt. Adam Welsh"},{"op":"char","id":"drjasonspath78","name":"Dr. Jason Spath","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":2,"actor":"Arthur Rosenberg","role":"Dr. Jason Spath","id":"drjasonspath78","note":""},{"op":"char","id":"drjohnzeiderman78","name":"Dr. John Zeiderman","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":2,"actor":"Whit Bissell","role":"Dr. John Zeiderman","id":"drjohnzeiderman78","note":""},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"tony"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"blackknight"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"enchantress"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"executioner"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"melter"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"thor"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"hank"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"janet"},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":5,"actor":"","id":"jarvis","note":""},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":5,"id":"namor"},{"op":"add","t":"VisionQuest","n":6,"actor":"","id":"drjosephinecarrington","note":""},{"op":"rowedit","t":"VisionQuest","n":6,"id":"drjosephinecarrington","actor":"T'Nia Miller","note":"in Jocasta's memories"},{"op":"note","id":"drjosephinecarrington","e":"616","u":"VisionQuest#6","text":"In the memories Jocasta shows Ultron, Jo's father dies of a degenerative brain disease and she turns to neuroscience and AI. Her scanned brain becomes the blueprint for Markridge's first AI and a plan to give everyone a nanobot companion. When she falls ill with the same disease, her colleagues sell the work to Stark Industries, and the nanobots are locked away behind their biometric keys."},{"op":"untag","t":"Fantastic Four (1967 animated series)","n":2,"id":"baronhugo67"},{"op":"char","id":"jean78","name":"Jean (skydiver)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":3,"actor":"Kelly Harmon","role":"Jean","id":"jean78","note":""},{"op":"char","id":"turner78","name":"Turner (skydiving-show pilot)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":3,"actor":"Michael Swan","role":"Turner","id":"turner78","note":""},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":2,"actor":"","id":"tracee","note":"","sg":1},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":2,"actor":"","id":"keanukielbasa","note":"","sg":1},{"op":"char","id":"alex78","name":"Alex (La Fronte's associate)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":6,"actor":"Sandy McPeak","role":"Alex","id":"alex78","note":""},{"op":"char","id":"callahan78","name":"Callahan (garage owner)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Dick O'Neill","role":"Callahan","id":"callahan78","note":""},{"op":"char","id":"leo78","name":"Leo (Joe Conti's old crew chief)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Lee De Broux","role":"Leo","id":"leo78","note":""},{"op":"char","id":"danny78","name":"Danny (Clyde's partner)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Frank Doubleday","role":"Danny","id":"danny78","note":""},{"op":"char","id":"clyde78","name":"Clyde (mobster)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Alex Rebar","role":"Clyde","id":"clyde78","note":""},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":7,"actor":"","id":"keanukielbasa","note":"","sg":1},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":8,"actor":"","id":"keanukielbasa","note":"","sg":1}]};/*ML_USER_EDITS_END*/
   /*ML_SHARED_PICS_BEGIN*/var SHARED_PICS = {};/*ML_SHARED_PICS_END*/
-  var LEDGER_VERSION = /*ML_V*/1184/*ML_V_END*/;
+  var LEDGER_VERSION = /*ML_V*/1186/*ML_V_END*/;
   var ML_PENDING_KEY = "mlUserEditsPending1", ML_SAVED_KEY = "mlUserEditsSavedAs1";
   var ML_PENDING = [];
 
@@ -13615,6 +13753,8 @@
     var vName = (VERSION_NAMES[id] || {})[e0];
     h += '<h2 class="cbig-name">' + esc(vName ? revealSafeName(id, vName, e0) : charName(id)) + "</h2>";
     if (NAME_MEANINGS[id]) h += '<div class="cnmean">' + esc(NAME_MEANINGS[id]) + "</div>";
+    if (NAME_REVEALS[id]) h += '<button class="xfplay" type="button" data-xfplay="' + esc(id) + '">\u25b6 Watch the transformation'
+      + (revealPending(id) ? ' <span class="xfspoil">(spoiler)</span>' : "") + "</button>";
     var cwc = CONTENT_WARN.chars[id];
     h += cwBanner(typeof cwc === "object" && cwc ? cwc[e0] : cwc);
     h += lbTabsHTML(id, tabs, e0);
