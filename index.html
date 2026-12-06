@@ -3393,7 +3393,13 @@
            + (f ? " First appears in " + esc(f) + "." : "") + "</p>";
     }
     var rv = revealPending(id);
-    if (rv) b = Object.assign({}, b, { nm: rv.name, i: rv.intro });
+    if (rv && !rv.hide) b = Object.assign({}, b, { nm: rv.name, i: rv.intro });
+    else if (rv && (!rv.earths || rv.earths.indexOf(e) !== -1)) {
+      var mask = {};
+      if (revealHides(rv, b.nm)) mask.nm = rv.name;
+      if (revealHides(rv, b.i)) mask.i = rv.intro || rv.name + ".";
+      b = Object.assign({}, b, mask);
+    }
     return lbBioHTML(b, id + "|" + e);
   }
   // The bio itself, from any store shaped like BIOS[id][earth] (characters and objects).
@@ -4128,12 +4134,55 @@
     bustercaldwell78: { at: "The Incredible Hulk (1978) \u2014 Season 4#16", name: "Buster Caldwell",
                         intro: "Buster Caldwell is a wrestler in Baltimore who tells tall tales." },
     theclient_vq: { at: "VisionQuest#8", name: "The Client",
-                    intro: "The Client is the unseen employer who put the bounty on Vision. When he finally appears, he has the face of Ultron's human avatar." }
+                    intro: "The Client is the unseen employer who put the bounty on Vision. When he finally appears, he has the face of Ultron's human avatar." },
+    talbot: {"at": "Agents of S.H.I.E.L.D. \u2014 S5, eps 11\u201322 (back from 2091 \u2014 the S.H.I.E.L.D. branch splits here)#9", "name": "Glenn Talbot", "intro": "Glenn Talbot is a colonel in the U.S. Air Force who has no love for S.H.I.E.L.D.", "hide": ["Graviton", "gravitonium"], "earths": ["616", "aosbranch"]},
+    sam: {"at": "The Falcon and the Winter Soldier#6", "name": "Falcon (Sam Wilson)", "intro": "Sam Wilson is a former Air Force pararescueman who now counsels veterans at the VA in Washington, D.C.", "hide": ["Captain America"], "earths": ["616"]},
+    bucky: {"at": "Captain America: The Winter Soldier", "name": "Bucky Barnes", "intro": "James Buchanan 'Bucky' Barnes is Steve Rogers' best friend from Brooklyn, a charming sergeant about to ship out to the war in Europe.", "hide": ["Winter Soldier"], "earths": ["616"]},
+    wanda: {"at": "WandaVision#8", "name": "Wanda Maximoff", "intro": "Wanda Maximoff is a young woman from Sokovia who, with her twin brother Pietro, volunteered for experiments in a HYDRA lab and came out of them changed.", "hide": ["Scarlet Witch"], "earths": ["616"]},
+    daisy: {"at": "Agents of S.H.I.E.L.D. \u2014 S2, eps 1\u201318#10", "name": "Skye", "intro": "Skye is a young hacker who lives out of her van. As a member of the hacktivist group the Rising Tide, she believes the public deserves to know what S.H.I.E.L.D. is hiding.", "hide": ["Daisy", "Quake"], "earths": ["616", "aosbranch"]},
+    hall: {"at": "Agents of S.H.I.E.L.D. \u2014 S1, eps 1\u20137#3", "name": "Franklin Hall", "intro": "Dr. Franklin Hall is a physicist and S.H.I.E.L.D. asset whose research is in gravity.", "hide": ["Graviton"], "earths": ["616"]},
+    carol: {"at": "Captain Marvel", "name": "Vers", "intro": "Vers is a warrior with Starforce, the elite unit of the Kree Empire. She can fire blasts from her hands, and she has no memory of her life before six years ago, only nightmares.", "hide": ["Carol", "Danvers", "Captain Marvel"], "earths": ["616"]},
+    marvell: {"at": "Captain Marvel", "name": "Wendy Lawson", "intro": "Dr. Wendy Lawson is a scientist at Project Pegasus in 1989, working on a light-speed engine, and Carol Danvers's mentor.", "hide": ["Mar-Vell", "Kree"], "earths": ["616"]},
+    johnwalker: {"at": "The Falcon and the Winter Soldier#6", "name": "John Walker", "intro": "John Walker is a decorated U.S. Army captain and Medal of Honor recipient, with a wife, Olivia, and a best friend and partner, Lemar Hoskins.", "hide": ["U.S. Agent"], "earths": ["616"]},
+    joaquin: {"at": "The Falcon and the Winter Soldier#5", "name": "Joaquin Torres", "intro": "First Lieutenant Joaquin Torres is a U.S. Air Force officer who provides ground support for Sam Wilson's missions.", "hide": ["Falcon"], "earths": ["616"]},
+    kamala: {"at": "Ms. Marvel#6", "name": "Kamala Khan", "intro": "Kamala Khan is a sixteen-year-old Pakistani-American high school student in Jersey City, a daydreaming artist and devoted Avengers fan who makes videos about her hero, Captain Marvel.", "hide": ["Ms. Marvel"], "earths": ["616"]},
+    mace: {"at": "Agents of S.H.I.E.L.D. \u2014 Season 4#10", "name": "Jeffrey Mace", "intro": "Jeffrey Mace is a former journalist celebrated as a hero of the bombing at the Sokovia Accords signing in Vienna, and the new director of S.H.I.E.L.D.", "hide": ["Patriot"], "earths": ["616"]},
+    ivanov: {"at": "Agents of S.H.I.E.L.D. \u2014 Season 4#12", "name": "Anton Ivanov", "intro": "Anton Ivanov is a wealthy, reclusive Russian industrialist and a former operative of Russia's foreign intelligence service, the SVR.", "hide": ["Superior"], "earths": ["616", "aosbranch"]},
+    deathlok: {"at": "Agents of S.H.I.E.L.D. \u2014 S1, eps 8\u201316 (after Thor: The Dark World)#6", "name": "Mike Peterson", "intro": "Mike Peterson is a laid-off factory worker with a bad back and a young son, Ace, whom he is raising alone.", "hide": ["Deathlok"], "earths": ["616", "aosbranch"]},
+    sharon: {"at": "Captain America: The Winter Soldier", "name": "Kate (Steve's neighbour)", "intro": "Kate is a nurse who lives across the hall from Steve Rogers.", "hide": ["Agent 13", "Sharon", "Carter"], "earths": ["616"]},
+    agatha: {"at": "WandaVision#7", "name": "Agnes", "intro": "Agnes is Wanda's nosy next-door neighbour in Westview.", "hide": ["Agatha", "Harkness"], "earths": ["616"]},
+    shadowking: {"at": "Legion \u2014 Season 1#7", "name": "The Devil with the Yellow Eyes", "intro": "A malevolent presence with yellow eyes has lurked at the edges of David Haller's life since he was a small boy.", "hide": ["Shadow King", "Farouk"], "earths": ["17040"]},
+    cletus: {"at": "Venom: Let There Be Carnage", "name": "Cletus Kasady", "intro": "Cletus Kasady is a notorious serial killer.", "hide": ["Carnage", "symbiote"], "earths": ["688"]},
+    micro: {"at": "The Punisher \u2014 Season 1#1", "name": "David Lieberman", "intro": "David Lieberman is an NSA analyst in New York, married to Sarah, with two teenage children, Zach and Leo.", "hide": ["Micro"], "earths": ["616"]},
+    mayhem: {"at": "Cloak & Dagger \u2014 Season 2#3", "name": "Brigid O'Reilly", "intro": "Brigid O'Reilly is a dogged New Orleans police detective.", "hide": ["Mayhem"], "earths": ["616"]},
+    andre: {"at": "Cloak & Dagger \u2014 Season 2#6", "name": "Andre Deschaine", "intro": "Andre Deschaine is a New Orleans jazz trumpeter chasing a legendary 'blue note' that he believes will make him one with the gods.", "hide": ["D'Spayre"], "earths": ["616"]},
+    hector: {"at": "Daredevil: Born Again \u2014 Season 1#3", "name": "Hector Ayala", "intro": "Hector Ayala is a Puerto Rican family man in New York.", "hide": ["White Tiger"], "earths": ["616"]},
+    bullseye: {"at": "Daredevil: Born Again \u2014 Season 2#1", "name": "Dex Poindexter", "intro": "Benjamin \"Dex\" Poindexter is an FBI agent in New York with extraordinary aim.", "hide": ["Bullseye"], "earths": ["616"]},
+    crossbones: {"at": "Captain America: Civil War", "name": "Brock Rumlow", "intro": "Brock Rumlow is the commander of S.H.I.E.L.D.'s STRIKE team, a tactical unit that works with Captain America.", "hide": ["Crossbones"], "earths": ["616"]},
+    simpson: {"at": "Jessica Jones \u2014 Season 1#9", "name": "Will Simpson", "intro": "Will Simpson is a New York police officer.", "hide": ["Nuke"], "earths": ["616"]},
+    monica: {"at": "WandaVision#7", "name": "Monica Rambeau", "intro": "Monica Rambeau is Maria's eleven-year-old daughter, who grew up adoring 'Auntie Carol'.", "hide": ["Photon"], "earths": ["616"]},
+    darren: {"at": "Ant-Man", "name": "Darren Cross", "intro": "Darren Cross is Hank Pym's former prot\u00e9g\u00e9, now the head of Pym Technologies.", "hide": ["Yellowjacket"], "earths": ["616"]},
+    prowler: {"at": "Into the Spider-Verse", "name": "Aaron Davis", "intro": "Aaron Davis is Miles Morales's laid-back uncle, a brother his police officer father Jefferson rarely speaks to.", "hide": ["Prowler"], "earths": ["1610"]},
+    miles_42: {"at": "Across the Spider-Verse", "name": "Miles G. Morales", "intro": "Miles G. Morales is the Miles Morales of Earth-42, a crime-ridden New York in another universe.", "hide": ["Prowler"], "earths": ["multi"]}
   };
   function revealPending(id) {
     var r = NAME_REVEALS[id];
     if (!r) return null;
     try { return lbDone(r.at) ? null : r; } catch (e) { return r; }
+  }
+  // Reveals that list the names they hide (hide) mask only those names, and only on the
+  // Earths of the continuity where the change happens (earths); older reveals mask every name.
+  function revealHides(r, txt) {
+    if (!r || !r.hide || !txt) return false;
+    var t = String(txt).toLowerCase();
+    return r.hide.some(function (h) { return t.indexOf(String(h).toLowerCase()) !== -1; });
+  }
+  function revealSafeName(id, name, e) {
+    var r = revealPending(id);
+    if (!r) return name;
+    if (!r.hide) return r.name;
+    if (r.earths && e && r.earths.indexOf(e) === -1) return name;
+    return revealHides(r, name) ? r.name : name;
   }
   // A version's own name, when that entry calls the character something other than the
   // ledger-wide label (Major Ned Talbot rather than Graviton). Only a different name counts:
@@ -4149,6 +4198,14 @@
   // The name a character goes by in one entry: its credit there can carry its own
   // (the Gargoyle is "the Gorgon" in the 1966 Hulk), else the usual name.
   function nameInEntry(id, title) {
+    var rv = revealPending(id);
+    if (!rv) return nameInEntry0(id, title);
+    if (!rv.hide) return rv.name;
+    var n = nameInEntry0(id, title), es = title ? (earthsOf(title) || []) : [];
+    var inEarth = !rv.earths || es.some(function (e) { return rv.earths.indexOf(e) !== -1; });
+    return inEarth && revealHides(rv, n) ? rv.name : n;
+  }
+  function nameInEntry0(id, title) {
     var c = (CREDITS[title] && CREDITS[title].c) || [];
     for (var i = 0; i < c.length; i++) if (c[i][1] === id && c[i][3]) return c[i][3];
     var vn = VERSION_NAMES[id], es = title && vn ? (earthsOf(title) || []) : [];
@@ -9273,10 +9330,8 @@
   }
   // The name a version goes by, as its own profile tab would show it.
   function updName(id, e) {
-    var rv = revealPending(id);
-    if (rv) return rv.name;
     var b = (BIOS[id] || {})[e] || {};
-    return (VERSION_NAMES[id] || {})[e] || b.nm || charName(id);
+    return revealSafeName(id, (VERSION_NAMES[id] || {})[e] || b.nm || charName(id), e);
   }
   // That version's picture: the one set for its Earth, else the character's own.
   function updPic(id, e) {
@@ -10120,7 +10175,8 @@
   // the name a character goes by in one entry
   function drCharIn(id, t, shown) {
     var e = (earthsOf(t) || [])[0];
-    return drPlain(shown || (e && ((VERSION_NAMES[id] || {})[e] || ((BIOS[id] || {})[e] || {}).nm)) || charName(id));
+    var vn = e && ((VERSION_NAMES[id] || {})[e] || ((BIOS[id] || {})[e] || {}).nm);
+    return drPlain(shown || (vn && revealSafeName(id, vn, e)) || charName(id));
   }
   function drActorOK(a) { return a && !/^(mentioned only|no actor credited|uncredited|archive|none|themsel(f|ves)|himself|herself|various|unknown)$/i.test(a) && a.length < 60; }
   // a unit's cast, every piece together: { a: actor, id, shown, t: the piece it's from }
@@ -11918,7 +11974,7 @@
      the file (the next version number) with them built in. */
   /*ML_USER_EDITS_BEGIN*/var USER_EDITS = {"v":1,"ops":[{"op":"name","id":"sam78","name":"Sam (Swift's enforcer)"},{"op":"rowedit","t":"The Incredible Hulk (1978) \u2014 Season 3","n":7,"id":"sam78","actor":"Jon Cedar","note":"Credited as \"Sam\""},{"op":"untag","t":"The Incredible Hulk (1978) \u2014 Season 3","n":8,"id":"croft78"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jimhammond","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jimhammond","actor":"","note":"in a painting"},{"op":"char","id":"allisonhogan","name":"Allison Hogan","e":"616"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"allisonhogan","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"allisonhogan","actor":"Orla Brady","note":"avatar image"},{"op":"char","id":"edithmarks","name":"Edith Marks","e":"616"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"edithmarks","note":"avatar image"},{"op":"rowedit","t":"VisionQuest","n":3,"id":"edithmarks","actor":"Emily Hampshire","note":"avatar image"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jarvis","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jarvis","actor":"James D'Arcy","note":"avatar image"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jarvis_ai","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jarvis_ai","actor":"James D'Arcy","note":"mentioned"},{"op":"char","id":"drjosephinecarrington","name":"Dr. Josephine Carrington","e":"616"},{"op":"add","t":"VisionQuest","n":4,"actor":"","id":"drjosephinecarrington","note":"Mentioned"},{"op":"rowedit","t":"VisionQuest","n":4,"id":"drjosephinecarrington","actor":"T'Nia Miller","note":"Mentioned"},{"op":"intro","id":"allisonhogan","e":"616","text":"Allison Hogan is a woman from Tony Stark's life, and the real person he modelled F.R.I.D.A.Y.'s face and voice on."},{"op":"note","id":"allisonhogan","e":"616","u":"VisionQuest#3","text":"F.R.I.D.A.Y. reveals that Tony built her avatar in Allison Hogan's image, one of several of his AIs modelled on people he knew."},{"op":"intro","id":"edithmarks","e":"616","text":"Edith Marks is a test pilot whose life was marred by tragedy, and the real person behind E.D.I.T.H.'s face and voice."},{"op":"note","id":"edithmarks","e":"616","u":"VisionQuest#3","text":"F.R.I.D.A.Y. reveals that E.D.I.T.H. was modelled on her. It leaves E.D.I.T.H. wondering how much of who she is was ever her own."},{"op":"intro","id":"drjosephinecarrington","e":"616","text":"Dr. Josephine \u201cJo\u201d Carrington was an AI researcher who died of natural causes in 2008."},{"op":"note","id":"drjosephinecarrington","e":"616","u":"VisionQuest#4","text":"She was part of the research team behind the first synthetic consciousness. Years after her death, the colleagues she worked with are being killed one by one by the Butcherbird, a synthezoid built in her image, who claims to be her and says the team betrayed her."},{"op":"note","id":"jarvis","e":"616","u":"VisionQuest#3","text":"Decades later, F.R.I.D.A.Y. reveals that Tony modelled J.A.R.V.I.S. on him, the butler who looked after the Stark family, and gave the AI his face and voice."},{"op":"char","id":"selene78","name":"Selene","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":10,"actor":"Paulene Myers","role":"Selene","id":"selene78","note":""},{"op":"char","id":"louie78","name":"Louie","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":10,"actor":"Jarrod Johnson","role":"Louie","id":"louie78","note":""},{"op":"intro","id":"selene78","e":"400005","text":"Selene is an elderly woman in Dr. DuBois's New Orleans neighbourhood, and a believer in voodoo."},{"op":"note","id":"selene78","e":"400005","u":"The Incredible Hulk (1978) \u2014 Season 3#10","text":"For all her faith in Babalao, she takes her grandson Louie to Dr. DuBois for the series of injections he needs, against the dangerous disease that seems to have killed his brother. When Babalao orders her to kill the paralysed DuBois in a ritual, she refuses."},{"op":"intro","id":"louie78","e":"400005","text":"Louie is Selene's young grandson."},{"op":"note","id":"louie78","e":"400005","u":"The Incredible Hulk (1978) \u2014 Season 3#10","text":"He has a dangerous disease, apparently the one that killed his brother, and needs a series of injections over a short time. His grandmother brings him to Dr. DuBois for them."},{"op":"name","id":"raymond78","name":"Raymond Harmell"},{"op":"name","id":"gary78","name":"Gary (Slaters Heist)"},{"op":"name","id":"jim78","name":"Jim (Slaters Heist)"},{"op":"char","id":"sarekslater78","name":"Sarek Slater","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":11,"actor":"Mark Lenard","role":"Mr. Slater","id":"sarekslater78","note":"credited as \u201cMr. Slater\u201d"},{"op":"hc","id":"sarekslater78","e":"400005","paras":["Character's first name is a reference to the actor's Star Trek role"]},{"op":"intro","id":"sarekslater78","e":"400005","text":"Sarek Slater owns Slater's, a department store in Philadelphia."},{"op":"untag","t":"The Incredible Hulk (1978) \u2014 Season 3","n":18,"id":"johnnywolff78"},{"op":"char","id":"fats78","name":"Fats (Sam Monte's nephew)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":22,"actor":"Phil Rubenstein","role":"Fats","id":"fats78","note":""},{"op":"char","id":"rhondawilkes78","name":"Rhonda Wilkes","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":22,"actor":"Sheila Larken","role":"Rhonda Wilkes","id":"rhondawilkes78","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"bucky","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"erskine","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"kruger","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"redskull","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"antiquelady","note":""},{"op":"name","id":"adamwelsh78","name":"Capt. Adam Welsh"},{"op":"char","id":"drjasonspath78","name":"Dr. Jason Spath","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":2,"actor":"Arthur Rosenberg","role":"Dr. Jason Spath","id":"drjasonspath78","note":""},{"op":"char","id":"drjohnzeiderman78","name":"Dr. John Zeiderman","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":2,"actor":"Whit Bissell","role":"Dr. John Zeiderman","id":"drjohnzeiderman78","note":""},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"tony"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"blackknight"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"enchantress"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"executioner"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"melter"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"thor"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"hank"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"janet"},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":5,"actor":"","id":"jarvis","note":""},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":5,"id":"namor"},{"op":"add","t":"VisionQuest","n":6,"actor":"","id":"drjosephinecarrington","note":""},{"op":"rowedit","t":"VisionQuest","n":6,"id":"drjosephinecarrington","actor":"T'Nia Miller","note":"in Jocasta's memories"},{"op":"note","id":"drjosephinecarrington","e":"616","u":"VisionQuest#6","text":"In the memories Jocasta shows Ultron, Jo's father dies of a degenerative brain disease and she turns to neuroscience and AI. Her scanned brain becomes the blueprint for Markridge's first AI and a plan to give everyone a nanobot companion. When she falls ill with the same disease, her colleagues sell the work to Stark Industries, and the nanobots are locked away behind their biometric keys."},{"op":"untag","t":"Fantastic Four (1967 animated series)","n":2,"id":"baronhugo67"},{"op":"char","id":"jean78","name":"Jean (skydiver)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":3,"actor":"Kelly Harmon","role":"Jean","id":"jean78","note":""},{"op":"char","id":"turner78","name":"Turner (skydiving-show pilot)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":3,"actor":"Michael Swan","role":"Turner","id":"turner78","note":""},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":2,"actor":"","id":"tracee","note":"","sg":1},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":2,"actor":"","id":"keanukielbasa","note":"","sg":1},{"op":"char","id":"alex78","name":"Alex (La Fronte's associate)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":6,"actor":"Sandy McPeak","role":"Alex","id":"alex78","note":""},{"op":"char","id":"callahan78","name":"Callahan (garage owner)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Dick O'Neill","role":"Callahan","id":"callahan78","note":""},{"op":"char","id":"leo78","name":"Leo (Joe Conti's old crew chief)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Lee De Broux","role":"Leo","id":"leo78","note":""},{"op":"char","id":"danny78","name":"Danny (Clyde's partner)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Frank Doubleday","role":"Danny","id":"danny78","note":""},{"op":"char","id":"clyde78","name":"Clyde (mobster)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Alex Rebar","role":"Clyde","id":"clyde78","note":""},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":7,"actor":"","id":"keanukielbasa","note":"","sg":1},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":8,"actor":"","id":"keanukielbasa","note":"","sg":1}]};/*ML_USER_EDITS_END*/
   /*ML_SHARED_PICS_BEGIN*/var SHARED_PICS = {};/*ML_SHARED_PICS_END*/
-  var LEDGER_VERSION = /*ML_V*/1182/*ML_V_END*/;
+  var LEDGER_VERSION = /*ML_V*/1183/*ML_V_END*/;
   var ML_PENDING_KEY = "mlUserEditsPending1", ML_SAVED_KEY = "mlUserEditsSavedAs1";
   var ML_PENDING = [];
 
@@ -13556,7 +13612,7 @@
     var h = '<div class="cnav"><button class="gear" id="cback">&larr; All characters</button>';
     h += '<button class="gear" id="ctotile">Tile view &rarr;</button></div>';
     var vName = (VERSION_NAMES[id] || {})[e0];
-    h += '<h2 class="cbig-name">' + esc(vName || charName(id)) + "</h2>";
+    h += '<h2 class="cbig-name">' + esc(vName ? revealSafeName(id, vName, e0) : charName(id)) + "</h2>";
     if (NAME_MEANINGS[id]) h += '<div class="cnmean">' + esc(NAME_MEANINGS[id]) + "</div>";
     var cwc = CONTENT_WARN.chars[id];
     h += cwBanner(typeof cwc === "object" && cwc ? cwc[e0] : cwc);
