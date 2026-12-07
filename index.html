@@ -667,6 +667,23 @@
           font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
   .pgal.on { opacity: 1; }
   .pgal * { box-sizing: border-box; }
+  .pgal { --ink: #12151f; --panel: #1b2032; --edge: #2a3148; --paper: #e9e3d0; --dim: #a8a290; --gold: #c9982e;
+          --good: #8fbf6a; --bad: #d97757; }
+  .pgbody { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .pgtop { width: 100%; max-width: 1100px; margin: 0 auto; padding: 12px 12px 0; }
+  .pgtools { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pgtools .mini { margin: 0; }
+  .pgtools .pgaddtog { color: var(--ink); background: var(--gold); border-color: var(--gold); font-weight: 700; }
+  .pgadd { margin-top: 10px; padding: 12px; border: 1px solid var(--edge); border-radius: 12px; background: var(--panel); }
+  html.desk .pgadd { max-width: 560px; }
+  .pgadd[hidden] { display: none; }
+  .pgadd .uplrow { margin-top: 0; }
+  .pgadd .uplrow label.btn { flex: 1; text-align: center; }
+  .pgadd .csearch { display: block; width: 100%; margin-top: 8px; }
+  .pgadd .btn { margin-top: 8px; }
+  .pgor { color: var(--dim); font-size: 12px; margin-top: 12px; }
+  .pgdrop { margin-top: 10px; padding: 12px; border: 1px dashed #4a5372; border-radius: 10px; color: var(--dim); font-size: 12px; text-align: center; }
+  .pgal.pgdropon .pggrid { outline: 3px dashed var(--gold); outline-offset: -6px; border-radius: 12px; }
   .pghead { display: flex; align-items: center; gap: 10px; background: #12151f; border-bottom: 1px solid #2a3148;
             padding: calc(10px + env(safe-area-inset-top)) 12px 10px 16px; }
   .pgtitles { flex: 1; min-width: 0; }
@@ -674,8 +691,7 @@
   .pgsub { font-size: 12px; color: #b9ad94; margin-top: 2px; }
   .pgx { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25);
          background: rgba(20,24,36,.7); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
-  .pggrid { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
-            width: 100%; max-width: 1100px; margin: 0 auto; align-content: start;
+  .pggrid { width: 100%; max-width: 1100px; margin: 0 auto; align-content: start;
             padding: 14px 12px calc(24px + env(safe-area-inset-bottom));
             display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 10px; }
   html.desk .pggrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
@@ -911,6 +927,7 @@
   .astile.asxf { flex-direction: row; align-items: stretch; cursor: default; }
   .astile.asxf:active { transform: none; }
   .astile.asxf .ascov { width: 76px; flex: none; }
+  .astile.asxfmain { border-color: rgba(201,152,46,.55); }
   .astile.asxf .astxt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .asxfch { display: block; font-size: 11px; color: var(--paper); margin-top: 4px; }
   .asxfbtns { display: flex; gap: 6px; margin-top: 7px; }
@@ -3296,7 +3313,7 @@
       var rk = "w:" + slotEarth(title);
       if (sl[rk]) return { u: sl[rk][0], l: sl[rk][1] || "Image" };
     }
-    return charImgs(id)[0];
+    return defaultImg(id, title ? slotEarth(title) : null);
   }
   function slotLabelsFor(id, url) {
     var sl = slotsFor(id), out = [];
@@ -3643,6 +3660,23 @@
   var stackDirty = false;
   var LB_TAB = null;           // the tab picked on the open profile, kept across redraws      // a picture was changed from the zoomed view
   function realImgs(id) { return charImgs(id).filter(function (x) { return x.u; }); }
+  /* The default picture, with its Before and After (state.xfMain[id] = [before, after]).
+     For an Earth where the character transforms, that continuity decides; elsewhere (and on
+     the main list) the same moment the ledger-wide name changes. */
+  function defaultImg(id, e) {
+    var d = state.xfMain && state.xfMain[id];
+    if (d && NAME_REVEALS[id]) {
+      var trk = false;
+      if (e) revealStages(id).forEach(function (r) { if (r.earths && r.earths.indexOf(e) !== -1) trk = true; });
+      var pend = trk ? revealPendingFor(id, [e]) : revealPending(id);
+      var u = pend ? d[0] : d[1];
+      if (u) {
+        var hit = realImgs(id).filter(function (x) { return x.u === u; })[0];
+        return hit || { u: u, l: "Image" };
+      }
+    }
+    return charImgs(id)[0];
+  }
   function imgListOf(id) {
     return realImgs(id).map(function (x) { return x.pin ? [x.u, x.l, 1] : [x.u, x.l]; });
   }
@@ -3670,7 +3704,7 @@
         if (k) return { u: k[0], l: k[1] || "Image" };
       }
     }
-    return charImgs(id)[0];
+    return defaultImg(id, e);
   }
   function stackMain(id, e) {
     var ce = ctxEarth(id);
@@ -3678,7 +3712,7 @@
     return earthImg(id, e);
   }
   function stackHTML(id, e) {
-    var all = charImgs(id), real = realImgs(id), main = stackMain(id, e) || all[0];
+    var all = charImgs(id), real = realImgs(id), main = stackMain(id, e) || defaultImg(id, e) || all[0];
     var mix = -1;
     real.forEach(function (x, i) { if (mix < 0 && main && x.u === main.u) mix = i; });
     var others = [];
@@ -3700,10 +3734,8 @@
          + '<span class="pspos"></span>'
          + '<button class="dskarrow" data-pspg="1" aria-label="More pictures">\u203a</button></div>';
     }
-    if (others.length) {
-      h += '<button class="cstackbtn" aria-haspopup="dialog">'
-         + '<span class="cstackarr">\u25a6</span> <span class="cstacklab">See all ' + real.length + " pictures</span></button>";
-    }
+    h += '<button class="cstackbtn" aria-haspopup="dialog">'
+       + '<span class="cstackarr">\u25a6</span> <span class="cstacklab">More images</span></button>';
     return h;
   }
   // Positions are worked out in pixels so the cards can travel between the two layouts.
@@ -3918,30 +3950,89 @@
      make default, rename, remove), over the gallery, which refreshes when the viewer closes.
      opts.pick(img) turns it into a picker: a tap hands the picture back and closes it. */
   var PGAL = null;
+  function pgName(id) { return isKindKey(id) ? kindName(id) : charName(id); }
   function picGallery(id, opts) {
     opts = opts || {};
     if (PGAL) return;
     var el = document.createElement("div");
     el.className = "pgal";
     el.setAttribute("role", "dialog");
+    var pre = imgPre(id), tools = !opts.pick;
+    var h = '<div class="pghead"><div class="pgtitles"><div class="pgtitle"></div><div class="pgsub"></div></div>'
+          + '<button class="pgx" type="button" aria-label="Close">\u2715</button></div><div class="pgbody">';
+    if (tools) {
+      h += '<div class="pgtop"><div class="pgtools"><button class="mini pgaddtog" type="button">+ Add a picture</button>'
+         + '<button class="mini" type="button" id="' + pre + 'more">' + (pre === "c" ? "Find other versions" : "Find images") + "</button>"
+         + '<button class="mini" type="button" data-pgclear="1">Clear fetched</button>'
+         + (pre === "c" ? '<button class="mini" type="button" data-pgcheck="1">Picture check</button>' : "") + "</div>"
+         + '<div class="pgadd" hidden><div class="uplrow"><label class="btn" for="pgfile">Upload from this device</label>'
+         + '<input type="file" accept="image/*" id="pgfile" class="uplin" multiple></div>'
+         + '<div class="pgor">or paste a link</div>'
+         + '<input class="csearch" id="pgaddurl" type="url" placeholder="https://\u2026 image link">'
+         + '<input class="csearch" id="pgaddlab" type="text" placeholder="Label, e.g. Out of costume">'
+         + '<button class="btn" type="button" data-pgaddlink="1">Add link</button>'
+         + (deskOn() ? '<div class="pgdrop">\u2026or drop images anywhere in this window</div>' : "") + "</div>"
+         + '<div class="msg" id="' + pre + 'moremsg"></div>'
+         + (pre === "c" ? '<div class="pcheck" id="pcheckout" hidden></div>' : "") + "</div>";
+    }
+    h += '<div class="pggrid"></div></div>';
+    el.innerHTML = h;
     document.body.appendChild(el);
     PGAL = { el: el, id: id, opts: opts };
+    if (tools && opts.add) el.querySelector(".pgadd").hidden = false;
     pgalDraw();
-    el.addEventListener("click", function (ev) {
-      if (ev.target.closest(".pgx")) { goBack(); return; }
-      var c = ev.target.closest("[data-pgix]");
+    function refresh() { try { rerenderFor(id); } catch (e) {} pgalRefresh(); }
+    function list() { return imgListOf(id); }
+    function say(cls, t) { var m = document.getElementById(pre + "moremsg"); if (m) { m.className = "msg " + cls; m.textContent = t; } }
+    el.addEventListener("click", async function (ev) {
+      var t = ev.target;
+      if (t.closest(".pgx")) { goBack(); return; }
+      if (t.closest(".pgaddtog")) { var ad = el.querySelector(".pgadd"); ad.hidden = !ad.hidden; return; }
+      if (t.closest("#" + pre + "more")) { findVersions(id); return; }
+      if (t.closest("[data-pgcheck]")) { pictureCheck(id); return; }
+      if (t.closest("[data-pgclear]")) {
+        var L = list(), sl = slotsFor(id), slotted = {};
+        Object.keys(sl).forEach(function (r) { slotted[sl[r][0]] = 1; });
+        state.portraits[id] = L.filter(function (x, i) { return i === 0 || x[2] || slotted[x[0]]; });
+        await save(); refresh();
+        say("ok", "Cleared the fetched extras. The default, your own pictures and assigned ones are kept.");
+        return;
+      }
+      if (t.closest("[data-pgaddlink]")) {
+        var ui = el.querySelector("#pgaddurl"), u = (ui.value || "").trim(), lb = (el.querySelector("#pgaddlab").value || "").trim();
+        if (!/^https?:\/\//i.test(u)) { say("bad", "Paste a link starting with http."); return; }
+        var L2 = list(); L2.push([u, lb || "Added by hand", 1]); state.portraits[id] = L2;
+        await save(); ui.value = ""; refresh();
+        say("ok", "Link added. It stays until you remove it.");
+        return;
+      }
+      var c = t.closest("[data-pgix]");
       if (!c) return;
       var ix = +c.getAttribute("data-pgix"), img = realImgs(id)[ix];
       if (!img) return;
       if (opts.pick) { opts.pick(img); goBack(); return; }
       var im = c.querySelector("img");
       var src = im && im.style.display !== "none" ? im.getAttribute("src") : img.u;
-      openLightbox(src, charName(id) + " \u00b7 " + (img.l || "Image"), { id: id, ix: ix });
+      openLightbox(src, pgName(id) + " \u00b7 " + (img.l || "Image"), { id: id, ix: ix });
     });
-    function onKey(ev) { if (ev.key === "Escape" && PGAL && PGAL.el === el && !LB_IS_OPEN()) { ev.preventDefault(); goBack(); } }
-    document.addEventListener("keydown", onKey);
+    el.addEventListener("change", function (ev) {
+      if (ev.target && ev.target.id === "pgfile") addUploadedImage(id, ev.target, "pgaddlab", pre + "moremsg", refresh, list);
+    });
+    if (tools) {
+      el.addEventListener("dragover", function (ev) {
+        if (ev.dataTransfer && Array.prototype.indexOf.call(ev.dataTransfer.types || [], "Files") !== -1) { ev.preventDefault(); el.classList.add("pgdropon"); }
+      });
+      el.addEventListener("dragleave", function (ev) { if (!el.contains(ev.relatedTarget)) el.classList.remove("pgdropon"); });
+      el.addEventListener("drop", function (ev) {
+        var fs = Array.prototype.filter.call((ev.dataTransfer && ev.dataTransfer.files) || [], function (f) { return /^image\//.test(f.type); });
+        el.classList.remove("pgdropon");
+        if (!fs.length) return;
+        ev.preventDefault();
+        addUploadedImage(id, null, "pgaddlab", pre + "moremsg", refresh, list, fs);
+      });
+    }
+    // Escape is handled by the page-wide handler, which steps back one screen
     pushScreen(function () {
-      document.removeEventListener("keydown", onKey);
       if (PGAL && PGAL.el === el) PGAL = null;
       el.classList.remove("on");
       setTimeout(function () { el.remove(); }, 200);
@@ -3949,17 +4040,17 @@
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("on"); }); });
   }
   function LB_IS_OPEN() { return !!(LB && document.querySelector(".lbox.open")); }
+  // the title, the count and the grid; the tools above it are left as they are
   function pgalDraw() {
     if (!PGAL) return;
     var id = PGAL.id, o = PGAL.opts, real = realImgs(id), sl = {};
     try { sl = slotsFor(id) || {}; } catch (e) {}
     var cur = null;
     try { cur = o.e != null ? stackMain(id, o.e) : null; } catch (e) {}
-    var grid = PGAL.el.querySelector(".pggrid"), top = grid ? grid.scrollTop : 0;
-    var h = '<div class="pghead"><div class="pgtitles"><div class="pgtitle">' + esc(o.title || charName(id)) + "</div>"
-          + '<div class="pgsub">' + esc(o.sub || (real.length + (real.length === 1 ? " picture" : " pictures") + " \u00b7 tap one to view, assign or crop")) + "</div></div>"
-          + '<button class="pgx" type="button" aria-label="Close">\u2715</button></div><div class="pggrid">';
-    if (!real.length) h += '<div class="pgnone">No pictures yet. Add one from the profile.</div>';
+    PGAL.el.querySelector(".pgtitle").textContent = o.title || pgName(id);
+    PGAL.el.querySelector(".pgsub").textContent = o.sub || (real.length + (real.length === 1 ? " picture" : " pictures") + " \u00b7 tap one to view, assign or crop");
+    var h = "";
+    if (!real.length) h += '<div class="pgnone">No pictures yet. Add one with \u201c+ Add a picture\u201d.</div>';
     real.forEach(function (x, i) {
       var badges = "", n = 0;
       Object.keys(sl).forEach(function (k) { if (sl[k] && sl[k][0] === x.u) n++; });
@@ -3972,12 +4063,8 @@
          + portraitHTML(id, x, 200, 266) + (badges ? '<div class="pgbadges">' + badges + "</div>" : "")
          + '</div><div class="pgcap">' + esc(x.l || "Image") + "</div></button>";
     });
-    h += "</div>";
-    PGAL.el.innerHTML = h;
-    grid = PGAL.el.querySelector(".pggrid");
-    if (grid && top) grid.scrollTop = top;
+    PGAL.el.querySelector(".pggrid").innerHTML = h;
   }
-  // after the viewer closes (a picture assigned, cropped, renamed or removed), the gallery catches up
   function pgalRefresh() { if (PGAL && !PGAL.opts.pick) pgalDraw(); }
 
   /* The zoomed view's picture tools. Ticking assignments saves as you go and leaves
@@ -4007,6 +4094,27 @@
     else if (k === "org") { if (orgView) renderOrgs(); }
     else if (charView) renderChars();
   }
+  // A place, thing or team page shows one picture (this version's, else the default) and
+  // a More images button; the pop-up holds the rest and the picture tools.
+  function kindMainIx(key, imgs, e) { var at = e != null ? kindSlotIx(key, e, imgs) : -1; return at < 0 ? 0 : at; }
+  function kindMainHTML(key, imgs, e) {
+    var at = kindMainIx(key, imgs, e), im = imgs[at] || imgs[0] || { u: "", l: "Generated art" };
+    return '<div class="cstrip kmain"><figure class="cslide"><div class="cbig">' + portraitHTML(key, im, 300, 300) + "</div><figcaption>"
+      + esc(im.l || "Image") + (im.u && at === 0 ? ' <span class="isdef">default</span>' : "")
+      + (e != null && at > 0 ? ' <span class="isdef">this version</span>' : "") + "</figcaption></figure></div>"
+      + '<button class="cstackbtn" type="button" data-kmore="1" aria-haspopup="dialog"><span class="cstackarr">\u25a6</span> <span class="cstacklab">More images</span></button>';
+  }
+  function wireKindMain(body, key, imgs, e) {
+    var at = kindMainIx(key, imgs, e), im = imgs[at], big = body.querySelector(".cstrip.kmain .cbig");
+    if (big && im && im.u) {
+      big.classList.add("lbable");
+      big.addEventListener("click", function () { openLightbox(im.u, kindName(key) + " \u00b7 " + (im.l || "Image"), { id: key, ix: at }); });
+    }
+    var mb = body.querySelector("[data-kmore]");
+    if (mb) mb.addEventListener("click", function () { picGallery(key, { e: e }); });
+  }
+  var NOEL = { addEventListener: function () {} };
+  function $on(i) { return document.getElementById(i) || NOEL; }
   // Tapping a picture on a place, thing or team page opens it full screen with every tool.
   function wireKindStrip(body, key, imgs, e) {
     var figs = body.querySelectorAll(".cstrip > .cslide");
@@ -4076,6 +4184,18 @@
      transformation screen goes from one to the other. */
   function asXfHTML(id, url, l) {
     var st = revealStages(id), pics = state.xfPics || {}, h = "";
+    var dm = (state.xfMain || {})[id] || [], dcur = defaultImg(id), changed = !revealPending(id);
+    h += '<div class="astile asxf asxfmain" data-q="default picture main list before after"><span class="ascov">'
+       + portraitHTML(id, dcur, 200, 266) + '</span><span class="astxt"><span class="asname">Default picture</span>'
+       + '<span class="assub">On the main list, and anywhere nothing else is set</span>'
+       + '<span class="asxfch">' + (changed ? "Showing After: a transformation has been ticked off" : "Showing Before until a transformation is ticked off") + "</span>"
+       + '<span class="asxfbtns">';
+    ["Before", "After"].forEach(function (lab, side) {
+      var on = dm[side] === url, taken = !!dm[side] && !on;
+      h += '<button type="button" class="asxfb' + (on ? " on" : "") + (taken ? " taken" : "") + '" data-asxf="main" data-side="' + side + '">'
+         + (on ? "\u2713 " : "") + lab + (taken ? '<small>other picture</small>' : "") + "</button>";
+    });
+    h += "</span></span></div>";
     st.forEach(function (r, si) {
       var x = lbParse(r.at), t = x.t, name = String(t).split(" \u2014 ")[0], done = rvDone(r.at);
       var tag = TAGOF[t] || "", color = (l && l.tags && l.tags[tag]) || "#8899aa", y = asYear(t), earth = "";
@@ -4106,7 +4226,7 @@
     var rs = slotRealities(id), apps = allAppearances(id), sl = slotsFor(id), l = curList();
     var h = '<input class="asq" type="search" placeholder="Filter by title, year, Earth, film, game…" aria-label="Filter">';
     var xfh = NAME_REVEALS[id] ? asXfHTML(id, url, l) : "";
-    if (xfh) h += '<div class="assec"><div class="slothead">Transformations \u00b7 before it\u2019s watched, and after</div><div class="asxfgrid">' + xfh + "</div></div>";
+    if (xfh) h += '<div class="assec"><div class="slothead">Transformations \u00b7 before, and after</div><div class="asxfgrid">' + xfh + "</div></div>";
     h += '<div class="assec"><div class="slothead">Whole Earth · every entry there</div><div class="asgrid">';
     var people = "";
     rs.forEach(function (e) {
@@ -4227,6 +4347,21 @@
     panel.oninput = function (e) { if (e.target.classList.contains("asq")) asFilter(panel, e.target.value); };
     panel.onclick = async function (e) {
       var xb = e.target.closest("[data-asxf]");
+      if (xb && xb.getAttribute("data-asxf") === "main") {
+        var Lm = imgListOf(id);
+        if (!Lm[ix]) return;
+        var sd = +xb.getAttribute("data-side");
+        if (!state.xfMain) state.xfMain = {};
+        var dp = (state.xfMain[id] || [null, null]).slice(), um = Lm[ix][0], onm = dp[sd] !== um;
+        dp[sd] = onm ? um : null;
+        if (!dp[0] && !dp[1]) delete state.xfMain[id]; else state.xfMain[id] = dp;
+        xb.classList.toggle("on", onm);
+        xb.classList.remove("taken");
+        xb.innerHTML = (onm ? "\u2713 " : "") + (sd ? "After" : "Before");
+        stackDirty = true;
+        await save();
+        return;
+      }
       if (xb) {
         var L0 = imgListOf(id);
         if (!L0[ix]) return;
@@ -8999,8 +9134,8 @@
      editor straight on the picture shown. An image file dropped on the picture is uploaded. */
   function deskPicTools(body, id) {
     if (!deskOn()) return;
-    var main = body.querySelector("#cstack .pcard.main"), pop = body.querySelector("details.caddimg");
-    if (!main || !pop) return;
+    var main = body.querySelector("#cstack .pcard.main");
+    if (!main) return;
     var box = main.querySelector(".pcardimg");
     if (!box.querySelector(".cphov")) {
       var hv = document.createElement("div");
@@ -9016,41 +9151,12 @@
     var im = main.querySelector("img"), real = im && im.style.display !== "none" && im.getAttribute("src");
     box.querySelector(".cphedit").style.display = real ? "" : "none";
     box.querySelector(".cphint").style.visibility = real ? "" : "hidden";
-    var msg = body.querySelector("#cmoremsg");
-    if (msg && msg.parentNode !== pop) pop.appendChild(msg);
-    // Upload and the drop hint go first, straight under the heading
-    var hd = pop.querySelector(".caddhead"), up = pop.querySelector(".uplrow"), dr = pop.querySelector(".cadddrop");
-    if (hd && up && dr && hd.nextElementSibling !== up) {
-      pop.insertBefore(up, hd.nextSibling);
-      pop.insertBefore(dr, up.nextSibling);
-    }
-    function place() {
-      var st = body.querySelector("#cstack");
-      pop.style.top = (st ? st.offsetTop : 0) + "px";
-    }
-    function close() { pop.open = false; }
-    box.querySelector(".cphadd").onclick = function (ev) {
-      ev.stopPropagation();
-      place();
-      pop.open = !pop.open;
-    };
+    box.querySelector(".cphadd").onclick = function (ev) { ev.stopPropagation(); picGallery(id, { add: true }); };
     box.querySelector(".cphedit").onclick = function (ev) {
       ev.stopPropagation();
       var src = im && im.getAttribute("src");
       if (src) openCrop(src, { id: id, ix: +main.getAttribute("data-ix"), direct: true });
     };
-    pop.querySelector(".caddx").onclick = close;
-    pop.onkeydown = function (ev) { if (ev.key === "Escape") close(); };
-    // a click anywhere else closes it
-    if (!document.__mlPopShut) {
-      document.__mlPopShut = true;
-      document.addEventListener("mousedown", function (ev) {
-        var p = document.querySelector("html.desk details.caddimg[open]");
-        if (!p || p.contains(ev.target) || (ev.target.closest && ev.target.closest(".cphadd"))) return;
-        p.open = false;
-      });
-    }
-    var cf = pop.querySelector("#cfile");
     main.ondragover = function (ev) {
       if (ev.dataTransfer && Array.prototype.indexOf.call(ev.dataTransfer.types || [], "Files") !== -1) {
         ev.preventDefault(); main.classList.add("cpdrop");
@@ -9060,12 +9166,9 @@
     main.ondrop = function (ev) {
       ev.preventDefault(); main.classList.remove("cpdrop");
       var fs = Array.prototype.filter.call((ev.dataTransfer && ev.dataTransfer.files) || [], function (f) { return /^image\//.test(f.type); });
-      if (!fs.length || !cf) return;
-      try {
-        var dt = new DataTransfer(); fs.forEach(function (f) { dt.items.add(f); }); cf.files = dt.files;
-      } catch (x) { return; }
-      place(); pop.open = true;
-      cf.dispatchEvent(new Event("change"));
+      if (!fs.length) return;
+      picGallery(id, { add: true });
+      addUploadedImage(id, null, "pgaddlab", "cmoremsg", function () { renderChars(); }, function () { return imgListOf(id); }, fs);
     };
   }
 
@@ -12001,7 +12104,7 @@
     return out;
   }
   function gridPortrait(c) {
-    var img = charImgs(c)[0];
+    var img = defaultImg(c);
     if (img && img.u) return portraitHTML(c, img, 160, 160);
     return '<span class="genph" data-gen="' + esc(c) + '"></span>';
   }
@@ -12102,7 +12205,7 @@
       });
     }, 165);
   }
-  function renderChars() { withArcCache(renderCharsNow); }
+  function renderChars() { withArcCache(renderCharsNow); try { pgalRefresh(); } catch (e) {} }
   // Leaving a profile: pictures pack away, the story so far folds up, highlights clear.
   function profileLeft() { STACK_OPEN = false; LB_OPEN = false; LB_FRESH = {}; }
   var stackFor = null, stackKeep = false;   // swiping along the Characters list keeps the stack as it was
@@ -12759,7 +12862,7 @@
      the file (the next version number) with them built in. */
   /*ML_USER_EDITS_BEGIN*/var USER_EDITS = {"v":1,"ops":[{"op":"name","id":"sam78","name":"Sam (Swift's enforcer)"},{"op":"rowedit","t":"The Incredible Hulk (1978) \u2014 Season 3","n":7,"id":"sam78","actor":"Jon Cedar","note":"Credited as \"Sam\""},{"op":"untag","t":"The Incredible Hulk (1978) \u2014 Season 3","n":8,"id":"croft78"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jimhammond","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jimhammond","actor":"","note":"in a painting"},{"op":"char","id":"allisonhogan","name":"Allison Hogan","e":"616"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"allisonhogan","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"allisonhogan","actor":"Orla Brady","note":"avatar image"},{"op":"char","id":"edithmarks","name":"Edith Marks","e":"616"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"edithmarks","note":"avatar image"},{"op":"rowedit","t":"VisionQuest","n":3,"id":"edithmarks","actor":"Emily Hampshire","note":"avatar image"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jarvis","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jarvis","actor":"James D'Arcy","note":"avatar image"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jarvis_ai","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jarvis_ai","actor":"James D'Arcy","note":"mentioned"},{"op":"char","id":"drjosephinecarrington","name":"Dr. Josephine Carrington","e":"616"},{"op":"add","t":"VisionQuest","n":4,"actor":"","id":"drjosephinecarrington","note":"Mentioned"},{"op":"rowedit","t":"VisionQuest","n":4,"id":"drjosephinecarrington","actor":"T'Nia Miller","note":"Mentioned"},{"op":"intro","id":"allisonhogan","e":"616","text":"Allison Hogan is a woman from Tony Stark's life, and the real person he modelled F.R.I.D.A.Y.'s face and voice on."},{"op":"note","id":"allisonhogan","e":"616","u":"VisionQuest#3","text":"F.R.I.D.A.Y. reveals that Tony built her avatar in Allison Hogan's image, one of several of his AIs modelled on people he knew."},{"op":"intro","id":"edithmarks","e":"616","text":"Edith Marks is a test pilot whose life was marred by tragedy, and the real person behind E.D.I.T.H.'s face and voice."},{"op":"note","id":"edithmarks","e":"616","u":"VisionQuest#3","text":"F.R.I.D.A.Y. reveals that E.D.I.T.H. was modelled on her. It leaves E.D.I.T.H. wondering how much of who she is was ever her own."},{"op":"intro","id":"drjosephinecarrington","e":"616","text":"Dr. Josephine \u201cJo\u201d Carrington was an AI researcher who died of natural causes in 2008."},{"op":"note","id":"drjosephinecarrington","e":"616","u":"VisionQuest#4","text":"She was part of the research team behind the first synthetic consciousness. Years after her death, the colleagues she worked with are being killed one by one by the Butcherbird, a synthezoid built in her image, who claims to be her and says the team betrayed her."},{"op":"note","id":"jarvis","e":"616","u":"VisionQuest#3","text":"Decades later, F.R.I.D.A.Y. reveals that Tony modelled J.A.R.V.I.S. on him, the butler who looked after the Stark family, and gave the AI his face and voice."},{"op":"char","id":"selene78","name":"Selene","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":10,"actor":"Paulene Myers","role":"Selene","id":"selene78","note":""},{"op":"char","id":"louie78","name":"Louie","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":10,"actor":"Jarrod Johnson","role":"Louie","id":"louie78","note":""},{"op":"intro","id":"selene78","e":"400005","text":"Selene is an elderly woman in Dr. DuBois's New Orleans neighbourhood, and a believer in voodoo."},{"op":"note","id":"selene78","e":"400005","u":"The Incredible Hulk (1978) \u2014 Season 3#10","text":"For all her faith in Babalao, she takes her grandson Louie to Dr. DuBois for the series of injections he needs, against the dangerous disease that seems to have killed his brother. When Babalao orders her to kill the paralysed DuBois in a ritual, she refuses."},{"op":"intro","id":"louie78","e":"400005","text":"Louie is Selene's young grandson."},{"op":"note","id":"louie78","e":"400005","u":"The Incredible Hulk (1978) \u2014 Season 3#10","text":"He has a dangerous disease, apparently the one that killed his brother, and needs a series of injections over a short time. His grandmother brings him to Dr. DuBois for them."},{"op":"name","id":"raymond78","name":"Raymond Harmell"},{"op":"name","id":"gary78","name":"Gary (Slaters Heist)"},{"op":"name","id":"jim78","name":"Jim (Slaters Heist)"},{"op":"char","id":"sarekslater78","name":"Sarek Slater","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":11,"actor":"Mark Lenard","role":"Mr. Slater","id":"sarekslater78","note":"credited as \u201cMr. Slater\u201d"},{"op":"hc","id":"sarekslater78","e":"400005","paras":["Character's first name is a reference to the actor's Star Trek role"]},{"op":"intro","id":"sarekslater78","e":"400005","text":"Sarek Slater owns Slater's, a department store in Philadelphia."},{"op":"untag","t":"The Incredible Hulk (1978) \u2014 Season 3","n":18,"id":"johnnywolff78"},{"op":"char","id":"fats78","name":"Fats (Sam Monte's nephew)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":22,"actor":"Phil Rubenstein","role":"Fats","id":"fats78","note":""},{"op":"char","id":"rhondawilkes78","name":"Rhonda Wilkes","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":22,"actor":"Sheila Larken","role":"Rhonda Wilkes","id":"rhondawilkes78","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"bucky","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"erskine","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"kruger","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"redskull","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"antiquelady","note":""},{"op":"name","id":"adamwelsh78","name":"Capt. Adam Welsh"},{"op":"char","id":"drjasonspath78","name":"Dr. Jason Spath","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":2,"actor":"Arthur Rosenberg","role":"Dr. Jason Spath","id":"drjasonspath78","note":""},{"op":"char","id":"drjohnzeiderman78","name":"Dr. John Zeiderman","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":2,"actor":"Whit Bissell","role":"Dr. John Zeiderman","id":"drjohnzeiderman78","note":""},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"tony"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"blackknight"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"enchantress"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"executioner"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"melter"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"thor"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"hank"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"janet"},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":5,"actor":"","id":"jarvis","note":""},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":5,"id":"namor"},{"op":"add","t":"VisionQuest","n":6,"actor":"","id":"drjosephinecarrington","note":""},{"op":"rowedit","t":"VisionQuest","n":6,"id":"drjosephinecarrington","actor":"T'Nia Miller","note":"in Jocasta's memories"},{"op":"note","id":"drjosephinecarrington","e":"616","u":"VisionQuest#6","text":"In the memories Jocasta shows Ultron, Jo's father dies of a degenerative brain disease and she turns to neuroscience and AI. Her scanned brain becomes the blueprint for Markridge's first AI and a plan to give everyone a nanobot companion. When she falls ill with the same disease, her colleagues sell the work to Stark Industries, and the nanobots are locked away behind their biometric keys."},{"op":"untag","t":"Fantastic Four (1967 animated series)","n":2,"id":"baronhugo67"},{"op":"char","id":"jean78","name":"Jean (skydiver)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":3,"actor":"Kelly Harmon","role":"Jean","id":"jean78","note":""},{"op":"char","id":"turner78","name":"Turner (skydiving-show pilot)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":3,"actor":"Michael Swan","role":"Turner","id":"turner78","note":""},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":2,"actor":"","id":"tracee","note":"","sg":1},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":2,"actor":"","id":"keanukielbasa","note":"","sg":1},{"op":"char","id":"alex78","name":"Alex (La Fronte's associate)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":6,"actor":"Sandy McPeak","role":"Alex","id":"alex78","note":""},{"op":"char","id":"callahan78","name":"Callahan (garage owner)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Dick O'Neill","role":"Callahan","id":"callahan78","note":""},{"op":"char","id":"leo78","name":"Leo (Joe Conti's old crew chief)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Lee De Broux","role":"Leo","id":"leo78","note":""},{"op":"char","id":"danny78","name":"Danny (Clyde's partner)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Frank Doubleday","role":"Danny","id":"danny78","note":""},{"op":"char","id":"clyde78","name":"Clyde (mobster)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Alex Rebar","role":"Clyde","id":"clyde78","note":""},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":7,"actor":"","id":"keanukielbasa","note":"","sg":1},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":8,"actor":"","id":"keanukielbasa","note":"","sg":1}]};/*ML_USER_EDITS_END*/
   /*ML_SHARED_PICS_BEGIN*/var SHARED_PICS = {};/*ML_SHARED_PICS_END*/
-  var LEDGER_VERSION = /*ML_V*/1194/*ML_V_END*/;
+  var LEDGER_VERSION = /*ML_V*/1196/*ML_V_END*/;
   var ML_PENDING_KEY = "mlUserEditsPending1", ML_SAVED_KEY = "mlUserEditsSavedAs1";
   var ML_PENDING = [];
 
@@ -14410,18 +14513,6 @@
     h += cwBanner(typeof cwc === "object" && cwc ? cwc[e0] : cwc);
     h += lbTabsHTML(id, tabs, e0);
     h += '<div class="cstack" id="cstack"></div>';
-    h += '<div class="cimgtools"><button class="mini" id="cmore">Find other versions</button>';
-    h += '<button class="mini" id="cclear">Clear fetched</button><button class="mini" id="cpcheck">Picture check</button></div>';
-    h += '<div class="pcheck" id="pcheckout" hidden></div>';
-    h += '<details class="more caddimg"><summary>Add a picture</summary>';
-    h += '<div class="caddhead"><span>Add a picture</span><button class="caddx" type="button" aria-label="Close">\u2715</button></div>';
-    h += '<input class="csearch" id="caddurl" type="url" placeholder="https://\u2026 image link">';
-    h += '<input class="csearch" id="caddlab" type="text" placeholder="Label, e.g. Out of costume">';
-    h += '<button class="btn" id="caddbtn">Add link</button>';
-    h += '<div class="uplrow"><span class="upllab">or</span><label class="btn" for="cfile">Upload from this device</label>'
-       + '<input type="file" accept="image/*" id="cfile" class="uplin" multiple></div>'
-       + '<div class="cadddrop">\u2026or drop images on the picture</div></details>';
-    h += '<div class="msg" id="cmoremsg"></div>';
     h += tabs.length ? '<div class="lbbox" id="lbbox">' + lbBodyHTML(id, e0) + "</div>"
                      : '<p class="cbio dnone">No summary written yet.</p>';
     var hcs = HEADCANON[id];
@@ -14692,6 +14783,7 @@
   }
 
   function renderOrgs() {
+    setTimeout(function () { try { pgalRefresh(); } catch (e) {} }, 0);
     var body = document.getElementById("orgsbody");
     if (!body) return;
     if (orgView) { renderOrgDetail(body, orgView); return; }
@@ -14769,29 +14861,7 @@
     document.getElementById("orgspos").textContent = "";
     var h = '<div class="cnav"><button class="gear" id="oback">&larr; All organisations</button>';
     h += '<button class="gear" id="ofilter">Filter list &rarr;</button></div>';
-    h += '<div class="cstrip">';
-    imgs.forEach(function (im, ix) {
-      h += '<figure class="cslide"><div class="cbig">' + portraitHTML(key, im, 300, 300) + "</div>"
-         + "<figcaption>" + (im.u
-             ? '<button class="imglbl" data-oimglbl="' + ix + '" title="Tap to rename this image">' + esc(im.l || "Image") + ' <span class="pen">\u270e</span></button>'
-             : esc(im.l || "Image"))
-         + (im.u && ix === 0 ? ' <span class="isdef">default</span>' : "")
-         + (im.pin ? ' <span class="ispin">yours</span>' : "")
-         + (im.u && ix > 0 ? ' <button class="rmimg" data-odef="' + ix + '">make default</button>' : "")
-         + (im.u ? ' <button class="rmimg" data-orm="' + ix + '">remove</button>' : "")
-         + "</figcaption></figure>";
-    });
-    h += "</div>";
-    if (imgs.length > 1) h += '<div class="cdots">Swipe \u2014 ' + imgs.length + " images</div>";
-    h += '<button class="mini" id="omore">Find images</button> ';
-    h += '<button class="mini" id="oclear">Clear fetched</button>';
-    h += '<div class="msg" id="omoremsg"></div>';
-    h += '<details class="more"><summary>Add your own image</summary>';
-    h += '<input class="csearch" id="oaddurl" type="url" placeholder="https://\u2026 image link">';
-    h += '<input class="csearch" id="oaddlab" type="text" placeholder="Label, e.g. Logo">';
-    h += '<button class="btn" id="oaddbtn">Add link</button>';
-    h += '<div class="uplrow"><span class="upllab">or</span><label class="btn" for="ofile">Upload from this device</label>'
-       + '<input type="file" accept="image/*" id="ofile" class="uplin" multiple></div></details>';
+    h += kindMainHTML(key, imgs, null);
     h += '<h2 class="cbig-name">' + esc(orgName(id)) + "</h2>";
     h += '<div class="cid">id: <code class="inl">' + esc(id) + "</code></div>";
     h += '<p class="cbio">' + esc(ORG_BIOS[id] || "No summary written yet.") + "</p>";
@@ -14813,7 +14883,7 @@
       mem.slice().sort(function (a, b) { return byName(charName(a), charName(b)); })
          .forEach(function (c) {
         h += '<button class="ccard" data-omem="' + esc(c) + '">'
-           + '<span class="cthumb">' + portraitHTML(c, charImgs(c)[0], 120, 120) + "</span>"
+           + '<span class="cthumb">' + portraitHTML(c, defaultImg(c), 120, 120) + "</span>"
            + '<span class="cname">' + esc(charName(c)) + "</span></button>";
       });
       h += "</div>";
@@ -14846,8 +14916,8 @@
       return charImgs(key).filter(function (x) { return x.u; })
                           .map(function (x) { return x.pin ? [x.u, x.l, 1] : [x.u, x.l]; });
     }
-    document.getElementById("omore").addEventListener("click", function () { findVersions(key); });
-    document.getElementById("oclear").addEventListener("click", async function () {
+    $on("omore").addEventListener("click", function () { findVersions(key); });
+    $on("oclear").addEventListener("click", async function () {
       var list = curList2();
       state.portraits[key] = list.filter(function (x, i) { return i === 0 || x[2]; });
       await save(); renderOrgs();
@@ -14856,7 +14926,7 @@
     if (of) of.addEventListener("change", function () {
       addUploadedImage(key, of, "oaddlab", "omoremsg", renderOrgs, curList2);
     });
-    document.getElementById("oaddbtn").addEventListener("click", async function () {
+    $on("oaddbtn").addEventListener("click", async function () {
       var u = (document.getElementById("oaddurl").value || "").trim();
       var l = (document.getElementById("oaddlab").value || "").trim();
       var mm = document.getElementById("omoremsg");
@@ -14874,7 +14944,7 @@
         relabelImage(key, +b.getAttribute("data-oimglbl"), curList2, renderOrgs);
       });
     });
-    wireKindStrip(body, key, imgs, null);
+    wireKindMain(body, key, imgs, null);
     body.querySelectorAll("[data-odef]").forEach(function (b) {
       b.addEventListener("click", async function () {
         var list = curList2(), i = +b.getAttribute("data-odef");
@@ -14955,6 +15025,7 @@
   }
 
   function renderObjs() {
+    setTimeout(function () { try { pgalRefresh(); } catch (e) {} }, 0);
     var body = document.getElementById("objsbody");
     if (!body) return;
     if (objView) { renderObjDetail(body, objView); return; }
@@ -15047,29 +15118,7 @@
     document.getElementById("objspos").textContent = "";
     var h = '<div class="cnav"><button class="gear" id="xback">&larr; All artifacts</button>';
     h += '<button class="gear" id="xfilter">Filter list &rarr;</button></div>';
-    h += '<div class="cstrip">';
-    imgs.forEach(function (im, ix) {
-      h += '<figure class="cslide"><div class="cbig">' + portraitHTML(key, im, 300, 300) + "</div>"
-         + "<figcaption>" + (im.u
-             ? '<button class="imglbl" data-ximglbl="' + ix + '" title="Tap to rename this image">' + esc(im.l || "Image") + ' <span class="pen">\u270e</span></button>'
-             : esc(im.l || "Image"))
-         + (im.u && ix === 0 ? ' <span class="isdef">default</span>' : "")
-         + (im.pin ? ' <span class="ispin">yours</span>' : "")
-         + (im.u && ix > 0 ? ' <button class="rmimg" data-xdef="' + ix + '">make default</button>' : "")
-         + (im.u ? ' <button class="rmimg" data-xrm="' + ix + '">remove</button>' : "")
-         + "</figcaption></figure>";
-    });
-    h += "</div>";
-    if (imgs.length > 1) h += '<div class="cdots">Swipe \u2014 ' + imgs.length + " images</div>";
-    h += '<button class="mini" id="xmore">Find images</button> ';
-    h += '<button class="mini" id="xclear">Clear fetched</button>';
-    h += '<div class="msg" id="xmoremsg"></div>';
-    h += '<details class="more"><summary>Add your own image</summary>';
-    h += '<input class="csearch" id="xaddurl" type="url" placeholder="https://\u2026 image link">';
-    h += '<input class="csearch" id="xaddlab" type="text" placeholder="Label, e.g. In the vault">';
-    h += '<button class="btn" id="xaddbtn">Add link</button>';
-    h += '<div class="uplrow"><span class="upllab">or</span><label class="btn" for="xfile">Upload from this device</label>'
-       + '<input type="file" accept="image/*" id="xfile" class="uplin" multiple></div></details>';
+    h += kindMainHTML(key, imgs, e0);
     h += '<h2 class="cbig-name">' + esc((bio && bio.nm) || objName(id)) + "</h2>";
     h += '<div class="cid">' + esc((OBJS[id] || {}).k || "Artifact") + "</div>";
     if (tabs.length > 1) {
@@ -15155,8 +15204,8 @@
       return charImgs(key).filter(function (x) { return x.u; })
                           .map(function (x) { return x.pin ? [x.u, x.l, 1] : [x.u, x.l]; });
     }
-    document.getElementById("xmore").addEventListener("click", function () { findVersions(key); });
-    document.getElementById("xclear").addEventListener("click", async function () {
+    $on("xmore").addEventListener("click", function () { findVersions(key); });
+    $on("xclear").addEventListener("click", async function () {
       var list = curList2();
       state.portraits[key] = list.filter(function (x, i) { return i === 0 || x[2]; });
       await save(); renderObjs();
@@ -15165,7 +15214,7 @@
     if (xf) xf.addEventListener("change", function () {
       addUploadedImage(key, xf, "xaddlab", "xmoremsg", renderObjs, curList2);
     });
-    document.getElementById("xaddbtn").addEventListener("click", async function () {
+    $on("xaddbtn").addEventListener("click", async function () {
       var u = (document.getElementById("xaddurl").value || "").trim();
       var l = (document.getElementById("xaddlab").value || "").trim();
       var mm = document.getElementById("xmoremsg");
@@ -15183,7 +15232,7 @@
         relabelImage(key, +b.getAttribute("data-ximglbl"), curList2, renderObjs);
       });
     });
-    wireKindStrip(body, key, imgs, e0);
+    wireKindMain(body, key, imgs, e0);
     body.querySelectorAll("[data-xdef]").forEach(function (b) {
       b.addEventListener("click", async function () {
         var list = curList2(), i = +b.getAttribute("data-xdef");
@@ -15290,6 +15339,7 @@
   }
 
   function renderLocs() {
+    setTimeout(function () { try { pgalRefresh(); } catch (e) {} }, 0);
     var body = document.getElementById("locsbody");
     if (!body) return;
     var lv = document.getElementById("locsview");
@@ -15416,29 +15466,7 @@
     document.getElementById("locspos").textContent = "";
     var h = '<div class="cnav"><button class="gear" id="lback">&larr; All locations</button>';
     h += '<button class="gear" id="lfilter">Filter list &rarr;</button></div>';
-    h += '<div class="cstrip">';
-    imgs.forEach(function (im, ix) {
-      h += '<figure class="cslide"><div class="cbig">' + portraitHTML(key, im, 300, 300) + "</div>"
-         + "<figcaption>" + (im.u
-             ? '<button class="imglbl" data-limglbl="' + ix + '" title="Tap to rename this image">' + esc(im.l || "Image") + ' <span class="pen">✎</span></button>'
-             : esc(im.l || "Image"))
-         + (im.u && ix === 0 ? ' <span class="isdef">default</span>' : "")
-         + (im.pin ? ' <span class="ispin">yours</span>' : "")
-         + (im.u && ix > 0 ? ' <button class="rmimg" data-ldef="' + ix + '">make default</button>' : "")
-         + (im.u ? ' <button class="rmimg" data-lrm="' + ix + '">remove</button>' : "")
-         + "</figcaption></figure>";
-    });
-    h += "</div>";
-    if (imgs.length > 1) h += '<div class="cdots">Swipe — ' + imgs.length + " images</div>";
-    h += '<button class="mini" id="lmore">Find images</button> ';
-    h += '<button class="mini" id="lclear">Clear fetched</button>';
-    h += '<div class="msg" id="lmoremsg"></div>';
-    h += '<details class="more"><summary>Add your own image</summary>';
-    h += '<input class="csearch" id="laddurl" type="url" placeholder="https://… image link">';
-    h += '<input class="csearch" id="laddlab" type="text" placeholder="Label, e.g. Exterior, 1966">';
-    h += '<button class="btn" id="laddbtn">Add link</button>';
-    h += '<div class="uplrow"><span class="upllab">or</span><label class="btn" for="lfile">Upload from this device</label>'
-       + '<input type="file" accept="image/*" id="lfile" class="uplin" multiple></div></details>';
+    h += kindMainHTML(key, imgs, e0);
     h += '<h2 class="cbig-name">' + esc((bio && bio.nm) || locName(id)) + "</h2>";
     h += '<div class="cid">' + esc(L.k || "Location") + "</div>";
     var chain = locChain(id);
@@ -15545,8 +15573,8 @@
       return charImgs(key).filter(function (x) { return x.u; })
                           .map(function (x) { return x.pin ? [x.u, x.l, 1] : [x.u, x.l]; });
     }
-    document.getElementById("lmore").addEventListener("click", function () { findVersions(key); });
-    document.getElementById("lclear").addEventListener("click", async function () {
+    $on("lmore").addEventListener("click", function () { findVersions(key); });
+    $on("lclear").addEventListener("click", async function () {
       var list = curList2();
       state.portraits[key] = list.filter(function (x, i) { return i === 0 || x[2]; });
       await save(); renderLocs();
@@ -15555,7 +15583,7 @@
     if (lf) lf.addEventListener("change", function () {
       addUploadedImage(key, lf, "laddlab", "lmoremsg", renderLocs, curList2);
     });
-    document.getElementById("laddbtn").addEventListener("click", async function () {
+    $on("laddbtn").addEventListener("click", async function () {
       var u = (document.getElementById("laddurl").value || "").trim();
       var l = (document.getElementById("laddlab").value || "").trim();
       var mm = document.getElementById("lmoremsg");
@@ -15573,7 +15601,7 @@
         relabelImage(key, +b.getAttribute("data-limglbl"), curList2, renderLocs);
       });
     });
-    wireKindStrip(body, key, imgs, e0);
+    wireKindMain(body, key, imgs, e0);
     body.querySelectorAll("[data-ldef]").forEach(function (b) {
       b.addEventListener("click", async function () {
         var list = curList2(), i = +b.getAttribute("data-ldef");
@@ -17156,7 +17184,7 @@
     if (x.kind !== "c") return '<span class="tropop-ic">' + (x.kind === "o" ? "🏛️" : "💎") + "</span>";
     var im = null;
     try { im = x.earth !== "*" && typeof earthImg === "function" ? earthImg(x.id, x.earth) : null; } catch (e) {}
-    if (!im || !im.u) im = charImgs(x.id)[0];
+    if (!im || !im.u) im = defaultImg(x.id);
     return '<span class="arcpic">' + (im && im.u ? portraitHTML(x.id, im, 64, 64) : portraitSVG(x.id, 64, 64)) + "</span>";
   }
   var ARC_SCAN_V = -1;   // the watch marks the last arc check saw
@@ -17368,7 +17396,7 @@
   function lovePic(id, sz) {
     var im = null;
     try { im = earthImg(id, "400005"); } catch (e) {}
-    if (!im || !im.u) im = charImgs(id)[0];
+    if (!im || !im.u) im = defaultImg(id);
     return im && im.u ? portraitHTML(id, im, sz, sz) : portraitSVG(id, sz, sz);
   }
   function lovesRender(body) {
@@ -22180,6 +22208,8 @@
       try { await save(); } catch (e) {}
     }
     if (isOrg(id)) renderOrgs(); else if (isObj(id)) renderObjs(); else if (isLoc(id)) renderLocs(); else renderChars();
+    var b2 = document.getElementById(imgPre(id) + "more");
+    if (b2) { b2.disabled = false; b2.textContent = imgPre(id) !== "c" ? "Find images" : "Find other versions"; }
     var m2 = document.getElementById(imgPre(id) + "moremsg");
     if (m2) {
       m2.className = "msg " + (added ? "ok" : "bad");
