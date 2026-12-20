@@ -974,6 +974,29 @@
   .astile.on { border-color: var(--gold); box-shadow: 0 0 0 1.5px var(--gold); }
   .astile.on .aschk { background: var(--gold); border-color: var(--gold); color: var(--ink); }
   .astile.taken .astaken { display: block; }
+  .astile.alt { border-color: #8fb3d9; box-shadow: 0 0 0 1.5px #8fb3d9; }
+  .astile.alt .aschk { background: #8fb3d9; border-color: #8fb3d9; color: var(--ink); }
+  .astile .asalt { display: none; font-size: 9.5px; color: #8fb3d9; margin-top: 3px; }
+  .astile.alt .asalt { display: block; }
+  details.asmore { margin-top: 10px; }
+  details.asmore > summary { cursor: pointer; font-size: 12px; color: var(--dim); padding: 6px 0; }
+  .lbox .lbvar { position: absolute; left: 0; right: 0; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 3;
+                 display: flex; justify-content: center; align-items: center; gap: 6px; flex-wrap: wrap; padding: 0 12px; }
+  .lbox .lbvar .lbvarlab { font-size: 11px; color: var(--dim); margin-right: 2px; }
+  .lbox .lbvar button { background: rgba(20,24,36,.85); border: 1px solid var(--edge); color: var(--paper);
+                        border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 11.5px; cursor: pointer; }
+  .lbox .lbvar button.on { background: var(--gold); border-color: var(--gold); color: var(--ink); font-weight: 700; }
+  .lbox.focusing .lbvar { display: none !important; }
+  .pcyc { display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; vertical-align: middle; }
+  .pcyc button { background: rgba(20,24,36,.85); border: 1px solid var(--edge); color: var(--paper); border-radius: 999px;
+                 padding: 0 8px; font: inherit; font-size: 12px; line-height: 18px; cursor: pointer; }
+  .pcyc .pcycdef { color: var(--gold); }
+  .pgtap { width: 100%; max-width: 1100px; margin: 10px auto 0; padding: 0 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .pgtap .pgtaplab { font-size: 11.5px; color: var(--dim); margin-right: 2px; }
+  .pgtap .pgtgt { background: transparent; border: 1px solid var(--edge); color: var(--paper); border-radius: 999px;
+                  padding: 4px 11px; font: inherit; font-size: 12px; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pgtap .pgtgt.on { background: var(--gold); border-color: var(--gold); color: var(--ink); font-weight: 700; }
+  .pgbadge.here { background: rgba(143,179,217,.95); }
   .astile .astaken { display: none; font-size: 9.5px; color: #e0b64e; margin-top: 3px; }
   .astile.txt .astxt { padding: 8px 8px 9px; min-height: 64px; }
   .astile.txt .asname { -webkit-line-clamp: 4; }
@@ -3281,10 +3304,11 @@
   function imgAssigned(id) {
     var sl = slotsFor(id), seen = {}, n = 0;
     Object.keys(sl).forEach(function (k) {
-      var u = sl[k] && sl[k][0];
+      slotUrlsOf(sl[k]).forEach(function (u) {
       if (!u) return;
       var f = fileOf(u);
       if (!seen[f]) { seen[f] = 1; n++; }
+      });
     });
     return n;
   }
@@ -3292,7 +3316,7 @@
      same picture under another address still counts as assigned) and weren't kept by hand. */
   function imgFetchedFree(id) {
     var sl = slotsFor(id), slotted = {}, seen = {}, n = 0;
-    Object.keys(sl).forEach(function (k) { var u = sl[k] && sl[k][0]; if (u) slotted[fileOf(u)] = 1; });
+    Object.keys(sl).forEach(function (k) { slotUrlsOf(sl[k]).forEach(function (u) { if (u) slotted[fileOf(u)] = 1; }); });
     imgListOf(id).forEach(function (x, i) {
       var f = fileOf(x[0]);
       if (i === 0 || x[2] || slotted[f] || seen[f]) return;
@@ -3412,16 +3436,16 @@
       if (afb) ac.push(afb);
       for (var aci = 0; aci < ac.length; aci++) {
         var aak = "a:" + slotEntryKey(ac[aci]) + "|" + actor;
-        if (sl[aak]) return { u: sl[aak][0], l: sl[aak][1] || "Image" };
+        if (sl[aak]) return { u: sl[aak][0], l: sl[aak][1] || "Image", k: aak };
       }
       var aaw = "a:w:" + slotEarth(title) + "|" + actor;
-      if (sl[aaw]) return { u: sl[aaw][0], l: sl[aaw][1] || "Image" };
+      if (sl[aaw]) return { u: sl[aaw][0], l: sl[aaw][1] || "Image", k: aaw };
     }
     var xp = xfEntryPic(id, title, ep);
     if (xp) return xp;
     if (title && ep != null && ep !== "") {
       var ek = "p:" + slotEntryKey(title) + "#" + ep;
-      if (sl[ek]) return { u: sl[ek][0], l: sl[ek][1] || "Image" };
+      if (sl[ek]) return { u: sl[ek][0], l: sl[ek][1] || "Image", k: ek };
     }
     if (title) {
       // one actor's own picture, when several play this character in the entry. A film
@@ -3433,24 +3457,24 @@
         if (fb) cands.push(fb);
         for (var ci = 0; ci < cands.length; ci++) {
           var ak = "a:" + slotEntryKey(cands[ci]) + "|" + actor;
-          if (sl[ak]) return { u: sl[ak][0], l: sl[ak][1] || "Image" };
+          if (sl[ak]) return { u: sl[ak][0], l: sl[ak][1] || "Image", k: ak };
         }
         // or the one set for that actor across the whole Earth ("a:w:<earth>|<actor>"),
         // so one pick covers every season and film they share the part in
         var awk = "a:w:" + slotEarth(title) + "|" + actor;
-        if (sl[awk]) return { u: sl[awk][0], l: sl[awk][1] || "Image" };
+        if (sl[awk]) return { u: sl[awk][0], l: sl[awk][1] || "Image", k: awk };
       }
-      if (sl["e:" + title]) return { u: sl["e:" + title][0], l: sl["e:" + title][1] || "Image" };
+      if (sl["e:" + title]) return { u: sl["e:" + title][0], l: sl["e:" + title][1] || "Image", k: "e:" + title };
       var parts = filmParts(title), base = filmBase(title);
       if (parts) {
         for (var pi = 0; pi < parts.length; pi++) {
           var pk = "e:" + parts[pi];
-          if (sl[pk]) return { u: sl[pk][0], l: sl[pk][1] || "Image" };
+          if (sl[pk]) return { u: sl[pk][0], l: sl[pk][1] || "Image", k: pk };
         }
-        if (sl["e:" + base]) return { u: sl["e:" + base][0], l: sl["e:" + base][1] || "Image" };
+        if (sl["e:" + base]) return { u: sl["e:" + base][0], l: sl["e:" + base][1] || "Image", k: "e:" + base };
       }
       var rk = "w:" + slotEarth(title);
-      if (sl[rk]) return { u: sl[rk][0], l: sl[rk][1] || "Image" };
+      if (sl[rk]) return { u: sl[rk][0], l: sl[rk][1] || "Image", k: rk };
     }
     return defaultImg(id, title ? slotEarth(title) : null);
   }
@@ -3479,18 +3503,110 @@
     var nm = updName(id, e), en = (EARTH_INFO[e] || {}).n || (e.charAt(0) === "x" ? realityName(e.slice(1)) : "Earth-" + e);
     return nm + " (" + en + (ent ? " - " + ent : "") + (actor ? " \u00b7 " + actor : "") + ")";
   }
+  /* Several pictures can share one slot: slot = [url, label, ownLabel|null, extras], extras = [[url, label], ...].
+     The first is the one shown; the extras wait behind it. Assigning a picture puts it first and keeps the old
+     one as an extra; taking a picture off brings the next extra forward. */
+  var PIC_VARIANTS = ["Unmasked", "Untransformed", "Human form", "Alt costume", "Younger", "Older"];
+  function picVarOf(l) {
+    l = String(l || "");
+    var m = / \u00b7 ([^()\u00b7]+)$/.exec(l);
+    if (!m) return "";
+    return PIC_VARIANTS.indexOf(m[1]) !== -1 || /\)$/.test(l.slice(0, m.index)) ? m[1] : "";
+  }
+  function picVarAdd(l, v) {
+    l = String(l || ""); var o = picVarOf(l);
+    if (o) l = l.slice(0, l.length - o.length - 3);
+    return v ? l + " \u00b7 " + v : l;
+  }
+  function slotAlts(v) { return v && Array.isArray(v[3]) ? v[3] : []; }
+  function slotHas(v, url) { return !!v && (v[0] === url || slotAlts(v).some(function (a) { return a[0] === url; })); }
+  function slotUrlsOf(v) { return v ? [v[0]].concat(slotAlts(v).map(function (a) { return a[0]; })) : []; }
+  function slotPack(u, l, own, alts) {
+    var v = [u, l];
+    if (own || (alts && alts.length)) v.push(own || null);
+    if (alts && alts.length) v.push(alts);
+    return v;
+  }
+  function picListLabel(id, url) { var l = ""; imgListOf(id).forEach(function (x) { if (x[0] === url && !l) l = x[1]; }); return l; }
+  var LAST_ASSIGN = null;      // { id, k }: the last slot a picture was put on, for "Same as last"
+  function slotSetDefault(id, k, url) {
+    if (!state.slots) state.slots = {};
+    if (!state.slots[id]) state.slots[id] = {};
+    var sl = state.slots[id], cur = sl[k] || slotsFor(id)[k] || null;
+    var alts = slotAlts(cur).filter(function (x) { return x[0] !== url; }).map(function (x) { return x.slice(0, 2); });
+    if (cur && cur[0] && cur[0] !== url) alts.unshift([cur[0], cur[1]]);
+    sl[k] = slotPack(url, picListLabel(id, url) || "Image", cur && cur[2], alts);
+    picAutoRelabel(id, url, k);
+    LAST_ASSIGN = { id: id, k: k };
+  }
+  function slotDrop(id, k, url) {
+    if (!state.slots) state.slots = {};
+    if (!state.slots[id]) state.slots[id] = {};
+    var sl = state.slots[id], cur = sl[k] || slotsFor(id)[k];
+    if (!cur) return;
+    var alts = slotAlts(cur).map(function (x) { return x.slice(0, 2); });
+    if (cur[0] === url) {
+      if (alts.length) { var nx = alts.shift(); sl[k] = slotPack(nx[0], nx[1], cur[2], alts); }
+      else delete sl[k];
+    } else sl[k] = slotPack(cur[0], cur[1], cur[2], alts.filter(function (x) { return x[0] !== url; }));
+    if (!Object.keys(sl).length) delete state.slots[id];
+  }
   function picAutoRelabel(id, url, k) {
     var lab = picAutoLabel(id, k);
     if (!lab || !url) return lab;
     if (!state.portraits) state.portraits = {};
-    var list = state.portraits[id];
-    if (!list) list = charImgs(id).filter(function (x) { return x.u; }).map(function (x) { return x.pin ? [x.u, x.l, 1] : [x.u, x.l]; });
+    var list = state.portraits[id] || imgListOf(id), v = "";
+    list.forEach(function (x) { if (Array.isArray(x) && x[0] === url && !v) v = picVarOf(x[1]); });
+    lab = picVarAdd(lab, v);
     list.forEach(function (x) { if (Array.isArray(x) && x[0] === url) x[1] = lab; });
     state.portraits[id] = list;
     var sl = state.slots && state.slots[id];
-    if (sl) Object.keys(sl).forEach(function (kk) { if (sl[kk][0] === url) sl[kk][1] = lab; });
+    if (sl) Object.keys(sl).forEach(function (kk) {
+      var sv = sl[kk], own = picAutoLabel(id, kk), l2 = own ? picVarAdd(own, v) : lab;
+      if (sv[0] === url) sv[1] = l2;
+      slotAlts(sv).forEach(function (x) { if (x[0] === url) x[1] = l2; });
+    });
     return lab;
   }
+  // a look (Unmasked, Human form...) rides on the end of the label: "Name (Earth-X - Entry) · Unmasked"
+  function picSetVariant(id, url, v) {
+    if (!state.portraits) state.portraits = {};
+    var list = state.portraits[id] || imgListOf(id), out = "";
+    list.forEach(function (x) { if (Array.isArray(x) && x[0] === url) { x[1] = picVarAdd(x[1], v); out = x[1]; } });
+    state.portraits[id] = list;
+    var sl = state.slots && state.slots[id];
+    if (sl) Object.keys(sl).forEach(function (kk) {
+      var sv = sl[kk];
+      if (sv[0] === url) sv[1] = picVarAdd(sv[1], v);
+      slotAlts(sv).forEach(function (x) { if (x[0] === url) x[1] = picVarAdd(x[1], v); });
+    });
+    return out;
+  }
+  // can this slot key be used on this character? (for "Same as last")
+  function slotKeyFits(id, k) {
+    if (!k || k.indexOf("a:") === 0) return false;
+    if (k.indexOf("w:") === 0) return slotRealities(id).indexOf(k.slice(2)) !== -1;
+    var t = k.slice(2);
+    if (k.indexOf("p:") === 0) t = t.slice(0, t.lastIndexOf("#"));
+    return allAppearances(id).some(function (a) { return slotEntryKey(a.title) === t; });
+  }
+  // the slots that fit where you are: the episode and entry you came from, the Earth, and the last slot used
+  function picTargets(id, e) {
+    var out = [];
+    if (!id || isKindKey(id)) return out;
+    var c = charCtx && charCtx.id === id && charCtx.title && (!e || slotEarth(charCtx.title) === e) ? charCtx : null;
+    if (c) {
+      var ep = c.ep !== undefined ? c.ep : IMG_EP;
+      if (ep != null && ep !== "") out.push({ k: "p:" + slotEntryKey(c.title) + "#" + ep, t: "This episode" });
+      out.push({ k: "e:" + slotEntryKey(c.title), t: "This entry" });
+      if (!e) e = slotEarth(c.title);
+    }
+    if (e && slotRealities(id).indexOf(e) !== -1) out.push({ k: "w:" + e, t: "All of " + ((EARTH_INFO[e] || {}).n || earthSlotLabel(e)) });
+    if (LAST_ASSIGN && LAST_ASSIGN.id !== id && slotKeyFits(id, LAST_ASSIGN.k) && !out.some(function (x) { return x.k === LAST_ASSIGN.k; }))
+      out.push({ k: LAST_ASSIGN.k, t: "Same as last", last: 1 });
+    return out;
+  }
+
   function slotLabelsFor(id, url) {
     var sl = slotsFor(id), out = [];
     Object.keys(sl).forEach(function (k) {
@@ -3906,13 +4022,13 @@
   // a picture of its own, else the default.
   function earthImg(id, e) {
     var sl = slotsFor(id);
-    if (e && sl["w:" + e]) return { u: sl["w:" + e][0], l: sl["w:" + e][1] || "Image" };
+    if (e && sl["w:" + e]) return { u: sl["w:" + e][0], l: sl["w:" + e][1] || "Image", k: "w:" + e };
     if (e) {
       var apps = allAppearances(id);
       for (var i = 0; i < apps.length; i++) {
         if (slotEarth(apps[i].title) !== e) continue;
         var k = sl["e:" + slotEntryKey(apps[i].title)];
-        if (k) return { u: k[0], l: k[1] || "Image" };
+        if (k) return { u: k[0], l: k[1] || "Image", k: "e:" + slotEntryKey(apps[i].title) };
       }
     }
     return defaultImg(id, e);
@@ -3922,15 +4038,30 @@
     if (ce && ce === e) return imgForEntry(id, charCtx.title, charCtx.actor, charCtx.ep);
     return earthImg(id, e);
   }
+  var STACK_ALT = null;   // { id, k, i }: which of a slot's pictures the profile is showing
   function stackHTML(id, e) {
     var all = charImgs(id), real = realImgs(id), main = stackMain(id, e) || defaultImg(id, e) || all[0];
+    var cyc = "";
+    if (main && main.k) {
+      var sv = slotsFor(id)[main.k], al = slotAlts(sv);
+      if (sv && al.length) {
+        var pics = [[sv[0], sv[1]]].concat(al), ci = STACK_ALT && STACK_ALT.id === id && STACK_ALT.k === main.k ? STACK_ALT.i % pics.length : 0;
+        if (ci) {
+          var pk = pics[ci], hit = real.filter(function (x) { return x.u === pk[0]; })[0];
+          main = Object.assign({}, hit || { u: pk[0] }, { l: pk[1] || (hit && hit.l) || "Image", k: main.k });
+        }
+        cyc = '<span class="pcyc"><button type="button" data-cyc="-1" aria-label="Previous picture">\u2039</button><span class="pcycn">'
+            + (ci + 1) + "/" + pics.length + '</span><button type="button" data-cyc="1" aria-label="Next picture">\u203a</button>'
+            + (ci ? '<button type="button" data-cycdef="1" class="pcycdef">\u2605 Put first</button>' : "") + "</span>";
+      }
+    }
     var mix = -1;
     real.forEach(function (x, i) { if (mix < 0 && main && x.u === main.u) mix = i; });
     var others = [];   // the other pictures live in the More images pop-up
     var h = '<div class="pstackcards' + (STACK_OPEN && others.length ? " open" : "") + '">';
     h += '<figure class="pcard main' + (dthDeadIn(id, e) ? " dthgrey" : "") + '" data-ix="' + mix + '"><div class="pcardimg">'
        + portraitHTML(id, main, 300, 400) + "</div><figcaption>" + esc(main && !main.u && lostNoPics(id) ? "Lost to time" : main && !main.u && unseenNoPics(id) ? "Never seen" : (main && main.l) || "Image")
-       + (mix === 0 ? ' <span class="isdef">default</span>' : "") + "</figcaption></figure>";
+       + (mix === 0 ? ' <span class="isdef">default</span>' : "") + cyc + "</figcaption></figure>";
     others.forEach(function (o, k) {
       var ph = portraitHTML(id, o.im, 200, 266);
       if (k >= 3) ph = ph.replace('<img referrerpolicy="no-referrer" src="', '<img referrerpolicy="no-referrer" data-lsrc="');
@@ -4138,7 +4269,9 @@
     var btn = wrap.querySelector(".cstackbtn");
     if (btn) btn.addEventListener("click", function () { picGallery(id, { e: e }); });
     wrap.querySelectorAll(".pcard").forEach(function (c) {
-      c.addEventListener("click", function () {
+      c.addEventListener("click", function (ev) {
+        var cb = ev && ev.target && ev.target.closest && ev.target.closest("[data-cyc],[data-cycdef]");
+        if (cb) { ev.stopPropagation(); stackCycle(id, e, cb); return; }
         var box = c.closest(".pstackcards");
         // the cards tucked under the main one open the gallery
         if (!c.classList.contains("main") && !box.classList.contains("open")) { picGallery(id, { e: e }); return; }
@@ -4149,6 +4282,17 @@
                      { id: id, ix: ix });
       });
     });
+  }
+  async function stackCycle(id, e, b) {
+    var main = stackMain(id, e);
+    if (!main || !main.k) return;
+    var sv = slotsFor(id)[main.k], al = slotAlts(sv), n = 1 + al.length;
+    var cur = STACK_ALT && STACK_ALT.id === id && STACK_ALT.k === main.k ? STACK_ALT.i % n : 0;
+    if (b.hasAttribute("data-cycdef")) {
+      if (cur && al[cur - 1]) { slotSetDefault(id, main.k, al[cur - 1][0]); await save(); }
+      STACK_ALT = null;
+    } else STACK_ALT = { id: id, k: main.k, i: (cur + (+b.getAttribute("data-cyc")) + n) % n };
+    redrawProfile();
   }
   window.addEventListener("resize", function () {
     var w = document.getElementById("cstack");
@@ -4186,10 +4330,11 @@
          + '<div class="msg" id="' + pre + 'moremsg"></div>'
          + (pre === "c" ? '<div class="pcheck" id="pcheckout" hidden></div>' : "") + "</div>";
     }
-    h += '<div class="pggrid"></div></div>';
+    h += '<div class="pgtap"></div><div class="pggrid"></div></div>';
     el.innerHTML = h;
     document.body.appendChild(el);
-    PGAL = { el: el, id: id, opts: opts };
+    PGAL = { el: el, id: id, opts: opts, tgts: tools ? picTargets(id, opts.e) : [] };
+    PGAL.tgt = PGAL.tgts.length && /^[pe]:/.test(PGAL.tgts[0].k) && !PGAL.tgts[0].last ? PGAL.tgts[0].k : null;   // a whole Earth is never picked for you
     if (tools && opts.add) el.querySelector(".pgadd").hidden = false;
     pgalDraw();
     function refresh() { try { rerenderFor(id); } catch (e) {} pgalRefresh(); }
@@ -4203,7 +4348,7 @@
       if (t.closest("[data-pgcheck]")) { pictureCheck(id); return; }
       if (t.closest("[data-pgclear]")) {
         var L = list(), sl = slotsFor(id), slotted = {};
-        Object.keys(sl).forEach(function (r) { slotted[sl[r][0]] = 1; });
+        Object.keys(sl).forEach(function (r) { slotUrlsOf(sl[r]).forEach(function (u) { slotted[u] = 1; }); });
         state.portraits[id] = L.filter(function (x, i) { return i === 0 || x[2] || slotted[x[0]]; });
         await save(); refresh();
         say("ok", "Cleared the fetched extras. The default, your own pictures and assigned ones are kept.");
@@ -4224,11 +4369,23 @@
         say("ok", "Link added. It stays until you remove it.");
         return;
       }
+      var tg = t.closest("[data-pgtgt]");
+      if (tg) { PGAL.tgt = tg.getAttribute("data-pgtgt") || null; pgalDraw(); return; }
       var c = t.closest("[data-pgix]");
       if (!c) return;
       var ix = +c.getAttribute("data-pgix"), img = realImgs(id)[ix];
       if (!img) return;
       if (opts.pick) { opts.pick(img); goBack(); return; }
+      if (tools && PGAL.tgt) {
+        var tk = PGAL.tgt, cur0 = slotsFor(id)[tk];
+        if (!(cur0 && cur0[0] === img.u)) {
+          slotSetDefault(id, tk, img.u);
+          stackDirty = true;
+          await save(); refresh();
+          say("ok", "Put first on " + slotLabel(tk) + (cur0 ? ". The one that was there is kept as an extra." : "."));
+          return;
+        }
+      }
       var im = c.querySelector("img");
       var src = im && im.style.display !== "none" ? im.getAttribute("src") : img.u;
       openLightbox(src, pgName(id) + " \u00b7 " + (img.l || "Image"), { id: id, ix: ix });
@@ -4271,17 +4428,30 @@
     if (!real.length) h += '<div class="pgnone">No pictures yet. Add one with \u201c+ Add a picture\u201d.</div>';
     real.forEach(function (x, i) {
       var badges = "", n = 0;
-      Object.keys(sl).forEach(function (k) { if (sl[k] && sl[k][0] === x.u) n++; });
+      Object.keys(sl).forEach(function (k) { if (slotHas(sl[k], x.u)) n++; });
       if (i === 0) badges += '<span class="pgbadge">default</span>';
       if (o.mark && o.mark === x.u) badges += '<span class="pgbadge">in use</span>';
       else if (cur && cur.u === x.u && i !== 0) badges += '<span class="pgbadge">this version</span>';
       if (n) badges += '<span class="pgbadge alt">assigned \u00b7 ' + n + "</span>";
+      if (PGAL.tgt && sl[PGAL.tgt]) {
+        if (sl[PGAL.tgt][0] === x.u) badges += '<span class="pgbadge here">first here</span>';
+        else if (slotHas(sl[PGAL.tgt], x.u)) badges += '<span class="pgbadge here">extra here</span>';
+      }
       var on = (o.mark && o.mark === x.u) || (!o.mark && cur && cur.u === x.u);
       h += '<button class="pgcell' + (on ? " cur" : "") + '" type="button" data-pgix="' + i + '"><div class="pgimg">'
          + portraitHTML(id, x, 200, 266) + (badges ? '<div class="pgbadges">' + badges + "</div>" : "")
          + '</div><div class="pgcap">' + esc(x.l || "Image") + "</div></button>";
     });
     PGAL.el.querySelector(".pggrid").innerHTML = h;
+    var tb = PGAL.el.querySelector(".pgtap");
+    if (tb) {
+      var tg = PGAL.tgts || [];
+      tb.hidden = !tg.length;
+      tb.innerHTML = tg.length ? '<span class="pgtaplab">Tap a picture to put it first on</span>' + tg.map(function (x) {
+          return '<button type="button" class="pgtgt' + (PGAL.tgt === x.k ? " on" : "") + '" data-pgtgt="' + esc(x.k) + '" title="' + esc(slotLabel(x.k)) + '">'
+            + esc(x.t) + (x.last ? ': ' + esc(slotLabel(x.k)) : "") + "</button>";
+        }).join("") + '<button type="button" class="pgtgt' + (!PGAL.tgt ? " on" : "") + '" data-pgtgt="">Just view</button>' : "";
+    }
   }
   function pgalRefresh() { if (PGAL && !PGAL.opts.pick) pgalDraw(); }
 
@@ -4367,9 +4537,9 @@
     return y || "";
   }
   function asTile(key, o, sl, url) {
-    var on = !!(sl[key] && sl[key][0] === url), taken = !!(sl[key] && !on);
+    var on = !!(sl[key] && sl[key][0] === url), alt = !on && slotHas(sl[key], url), taken = !!(sl[key] && !on && !alt);
     var q = [o.name, o.sub, o.earth, o.med && AS_MED[o.med]].filter(Boolean).join(" ").toLowerCase();
-    var h = '<button type="button" class="astile' + (o.cls ? " " + o.cls : "") + (on ? " on" : "") + (taken ? " taken" : "")
+    var h = '<button type="button" class="astile' + (o.cls ? " " + o.cls : "") + (on ? " on" : "") + (alt ? " alt" : "") + (taken ? " taken" : "")
           + '" data-askey="' + esc(key) + '" data-q="' + esc(q) + '">';
     if (o.cover != null) {
       h += '<span class="ascov">' + o.cover + (o.med ? '<span class="asmed m-' + o.med + '">' + esc(AS_MED[o.med] || o.med) + "</span>" : "") + "</span>";
@@ -4378,7 +4548,8 @@
        + '<span class="asname">' + esc(o.name) + "</span>"
        + (o.sub ? '<span class="assub">' + esc(o.sub) + "</span>" : "")
        + (o.earth ? '<span class="asearth">' + esc(o.earth) + "</span>" : "")
-       + '<span class="astaken">on another picture</span></span><span class="aschk">✓</span></button>';
+       + '<span class="astaken">another picture is first · tap to put this first</span>'
+       + '<span class="asalt">kept as an extra · tap to put it first</span></span><span class="aschk">✓</span></button>';
     return h;
   }
   function asEarthCover(e) {
@@ -4439,7 +4610,7 @@
     });
     return h;
   }
-  function assignListHTML(id, url) {
+  function assignListAll(id, url) {
     if (isKindKey(id)) return kindAssignHTML(id, url);
     var rs = slotRealities(id), apps = allAppearances(id), sl = slotsFor(id), l = curList();
     var h = '<input class="asq" type="search" placeholder="Filter by title, year, Earth, film, game…" aria-label="Filter">';
@@ -4497,6 +4668,19 @@
     return h;
   }
   // the filter box: hide tiles that don't match, and any section or season left empty
+  function assignListHTML(id, url) {
+    var h = assignListAll(id, url);
+    if (isKindKey(id)) return h;
+    var e = ctxEarth(id) || (LB_TAB && LB_TAB.id === id ? LB_TAB.e : null), tg = picTargets(id, e), sl = slotsFor(id);
+    if (!tg.length) return h;
+    var tiles = tg.map(function (x) {
+      return asTile(x.k, { cls: "txt", name: x.t, sub: slotLabel(x.k) }, sl, url);
+    }).join("");
+    var cut = h.indexOf(">") + 1, none = h.lastIndexOf('<div class="asnone"');
+    return h.slice(0, cut) + '<div class="assec ashere"><div class="slothead">Right here</div><div class="asgrid">' + tiles + "</div></div>"
+         + '<details class="asmore"><summary>Everything else</summary>' + h.slice(cut, none) + "</details>" + h.slice(none);
+  }
+
   function asFilter(panel, q) {
     q = String(q || "").trim().toLowerCase();
     var words = q ? q.split(/\s+/) : [], shown = 0;
@@ -4517,14 +4701,42 @@
       var hd = sc.querySelectorAll(".slothead");
       hd.forEach(function (x) { var g = x.nextElementSibling; x.hidden = !!(g && g.hidden); });
     });
+    panel.querySelectorAll(".asmore").forEach(function (d) { if (q) d.open = true; });
     var none = panel.querySelector(".asnone");
     if (none) none.hidden = !!shown || !q;
   }
+  var lbVarDraw = function () {};
   function lbTools(el, ctx, src, setCap) {
     var bar = el.querySelector(".lbacts"), panel = el.querySelector(".lbassign");
     var id = ctx && ctx.id, ix = ctx ? ctx.ix : -1;
-    var list = id ? imgListOf(id) : [];
-    if (!id || !(ix >= 0) || !list[ix]) { bar.style.display = "none"; panel.classList.remove("open"); return; }
+    var list = id ? imgListOf(id) : [], vb = el.querySelector(".lbvar");
+    lbVarDraw = function () {
+      var Lv = id ? imgListOf(id) : [], u = Lv[ix] && Lv[ix][0], slv = id ? slotsFor(id) : {};
+      var used = !!u && Object.keys(slv).some(function (k) { return slotHas(slv[k], u); });
+      if (!used) { vb.innerHTML = ""; vb.style.display = "none"; return; }
+      var cv = picVarOf(Lv[ix][1]), opts = PIC_VARIANTS.slice();
+      if (cv && opts.indexOf(cv) === -1) opts.push(cv);
+      vb.style.display = "";
+      vb.innerHTML = '<span class="lbvarlab">Looks</span>' + opts.map(function (v) {
+        return '<button type="button" data-lbv="' + esc(v) + '"' + (v === cv ? ' class="on"' : "") + ">" + esc(v) + "</button>";
+      }).join("") + '<button type="button" data-lbv="?">Other…</button>';
+    };
+    vb.onclick = async function (ev) {
+      var b = ev.target.closest("[data-lbv]");
+      if (!b) return;
+      var Lv = imgListOf(id);
+      if (!Lv[ix]) return;
+      var v = b.getAttribute("data-lbv"), cv = picVarOf(Lv[ix][1]);
+      if (v === "?") { v = prompt("How does this picture differ? (e.g. In disguise, Armor off)", ""); if (v === null) return; v = v.replace(/[()\u00b7]/g, "").trim(); }
+      if (v === cv) v = "";
+      var nl = picSetVariant(id, Lv[ix][0], v);
+      setCap(kindName(id) + " \u00b7 " + nl);
+      stackDirty = true;
+      lbVarDraw();
+      await save();
+    };
+    if (!id || !(ix >= 0) || !list[ix]) { vb.style.display = "none"; bar.style.display = "none"; panel.classList.remove("open"); return; }
+    lbVarDraw();
     bar.style.display = "";
     panel.classList.remove("open");
     bar.querySelector('[data-lba="assign"]').style.display = isKindKey(id) && kindEarths(id).length < 2 ? "none" : "";
@@ -4548,7 +4760,7 @@
         L.splice(ix, 1);
         state.portraits[id] = L;
         var sl = state.slots && state.slots[id];
-        if (sl) Object.keys(sl).forEach(function (k) { if (sl[k][0] === url) delete sl[k]; });
+        if (sl) Object.keys(sl).forEach(function (k) { if (slotHas(sl[k], url)) slotDrop(id, k, url); });
         if (sl && !Object.keys(sl).length) delete state.slots[id];
         stackDirty = true;
         await save();
@@ -4601,14 +4813,17 @@
       if (!tile) return;
       var k = tile.getAttribute("data-askey"), L = imgListOf(id);
       if (!L[ix]) return;
-      if (!state.slots) state.slots = {};
-      if (!state.slots[id]) state.slots[id] = {};
-      var turnOn = !tile.classList.contains("on");
-      if (turnOn) { state.slots[id][k] = [L[ix][0], L[ix][1]]; picAutoRelabel(id, L[ix][0], k); }
-      else if (state.slots[id][k] && state.slots[id][k][0] === L[ix][0]) delete state.slots[id][k];
-      if (!Object.keys(state.slots[id]).length) delete state.slots[id];
-      tile.classList.toggle("on", turnOn);
-      tile.classList.remove("taken");
+      var u1 = L[ix][0], c1 = slotsFor(id)[k];
+      if (c1 && c1[0] === u1) slotDrop(id, k, u1); else slotSetDefault(id, k, u1);
+      var nv = slotsFor(id)[k];
+      panel.querySelectorAll(".astile[data-askey]").forEach(function (t2) {
+        if (t2.getAttribute("data-askey") !== k) return;
+        var on2 = !!nv && nv[0] === u1, al2 = !on2 && slotHas(nv, u1);
+        t2.classList.toggle("on", on2); t2.classList.toggle("alt", al2); t2.classList.toggle("taken", !!nv && !on2 && !al2);
+      });
+      var L1 = imgListOf(id);
+      if (L1[ix]) setCap(kindName(id) + " \u00b7 " + L1[ix][1]);
+      lbVarDraw();
       var det = tile.closest(".asepdet");
       if (det) {
         var n = det.querySelectorAll(".astile.on").length, sp = det.querySelector(".asepset");
@@ -13492,7 +13707,7 @@
      the file (the next version number) with them built in. */
   /*ML_USER_EDITS_BEGIN*/var USER_EDITS = {"v":1,"ops":[{"op":"name","id":"sam78","name":"Sam (Swift's enforcer)"},{"op":"rowedit","t":"The Incredible Hulk (1978) \u2014 Season 3","n":7,"id":"sam78","actor":"Jon Cedar","note":"Credited as \"Sam\""},{"op":"untag","t":"The Incredible Hulk (1978) \u2014 Season 3","n":8,"id":"croft78"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jimhammond","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jimhammond","actor":"","note":"in a painting"},{"op":"char","id":"allisonhogan","name":"Allison Hogan","e":"616"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"allisonhogan","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"allisonhogan","actor":"Orla Brady","note":"avatar image"},{"op":"char","id":"edithmarks","name":"Edith Marks","e":"616"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"edithmarks","note":"avatar image"},{"op":"rowedit","t":"VisionQuest","n":3,"id":"edithmarks","actor":"Emily Hampshire","note":"avatar image"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jarvis","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jarvis","actor":"James D'Arcy","note":"avatar image"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jarvis_ai","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jarvis_ai","actor":"James D'Arcy","note":"mentioned"},{"op":"char","id":"drjosephinecarrington","name":"Dr. Josephine Carrington","e":"616"},{"op":"add","t":"VisionQuest","n":4,"actor":"","id":"drjosephinecarrington","note":"Mentioned"},{"op":"rowedit","t":"VisionQuest","n":4,"id":"drjosephinecarrington","actor":"T'Nia Miller","note":"Mentioned"},{"op":"intro","id":"allisonhogan","e":"616","text":"Allison Hogan is a woman from Tony Stark's life, and the real person he modelled F.R.I.D.A.Y.'s face and voice on."},{"op":"note","id":"allisonhogan","e":"616","u":"VisionQuest#3","text":"F.R.I.D.A.Y. reveals that Tony built her avatar in Allison Hogan's image, one of several of his AIs modelled on people he knew."},{"op":"intro","id":"edithmarks","e":"616","text":"Edith Marks is a test pilot whose life was marred by tragedy, and the real person behind E.D.I.T.H.'s face and voice."},{"op":"note","id":"edithmarks","e":"616","u":"VisionQuest#3","text":"F.R.I.D.A.Y. reveals that E.D.I.T.H. was modelled on her. It leaves E.D.I.T.H. wondering how much of who she is was ever her own."},{"op":"intro","id":"drjosephinecarrington","e":"616","text":"Dr. Josephine \u201cJo\u201d Carrington was an AI researcher who died of natural causes in 2008."},{"op":"note","id":"drjosephinecarrington","e":"616","u":"VisionQuest#4","text":"She was part of the research team behind the first synthetic consciousness. Years after her death, the colleagues she worked with are being killed one by one by the Butcherbird, a synthezoid built in her image, who claims to be her and says the team betrayed her."},{"op":"note","id":"jarvis","e":"616","u":"VisionQuest#3","text":"Decades later, F.R.I.D.A.Y. reveals that Tony modelled J.A.R.V.I.S. on him, the butler who looked after the Stark family, and gave the AI his face and voice."},{"op":"char","id":"selene78","name":"Selene","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":10,"actor":"Paulene Myers","role":"Selene","id":"selene78","note":""},{"op":"char","id":"louie78","name":"Louie","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":10,"actor":"Jarrod Johnson","role":"Louie","id":"louie78","note":""},{"op":"intro","id":"selene78","e":"400005","text":"Selene is an elderly woman in Dr. DuBois's New Orleans neighbourhood, and a believer in voodoo."},{"op":"note","id":"selene78","e":"400005","u":"The Incredible Hulk (1978) \u2014 Season 3#10","text":"For all her faith in Babalao, she takes her grandson Louie to Dr. DuBois for the series of injections he needs, against the dangerous disease that seems to have killed his brother. When Babalao orders her to kill the paralysed DuBois in a ritual, she refuses."},{"op":"intro","id":"louie78","e":"400005","text":"Louie is Selene's young grandson."},{"op":"note","id":"louie78","e":"400005","u":"The Incredible Hulk (1978) \u2014 Season 3#10","text":"He has a dangerous disease, apparently the one that killed his brother, and needs a series of injections over a short time. His grandmother brings him to Dr. DuBois for them."},{"op":"name","id":"raymond78","name":"Raymond Harmell"},{"op":"name","id":"gary78","name":"Gary (Slaters Heist)"},{"op":"name","id":"jim78","name":"Jim (Slaters Heist)"},{"op":"char","id":"sarekslater78","name":"Sarek Slater","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":11,"actor":"Mark Lenard","role":"Mr. Slater","id":"sarekslater78","note":"credited as \u201cMr. Slater\u201d"},{"op":"hc","id":"sarekslater78","e":"400005","paras":["Character's first name is a reference to the actor's Star Trek role"]},{"op":"intro","id":"sarekslater78","e":"400005","text":"Sarek Slater owns Slater's, a department store in Philadelphia."},{"op":"untag","t":"The Incredible Hulk (1978) \u2014 Season 3","n":18,"id":"johnnywolff78"},{"op":"char","id":"fats78","name":"Fats (Sam Monte's nephew)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":22,"actor":"Phil Rubenstein","role":"Fats","id":"fats78","note":""},{"op":"char","id":"rhondawilkes78","name":"Rhonda Wilkes","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":22,"actor":"Sheila Larken","role":"Rhonda Wilkes","id":"rhondawilkes78","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"bucky","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"erskine","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"kruger","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"redskull","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"antiquelady","note":""},{"op":"name","id":"adamwelsh78","name":"Capt. Adam Welsh"},{"op":"char","id":"drjasonspath78","name":"Dr. Jason Spath","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":2,"actor":"Arthur Rosenberg","role":"Dr. Jason Spath","id":"drjasonspath78","note":""},{"op":"char","id":"drjohnzeiderman78","name":"Dr. John Zeiderman","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":2,"actor":"Whit Bissell","role":"Dr. John Zeiderman","id":"drjohnzeiderman78","note":""},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"tony"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"blackknight"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"enchantress"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"executioner"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"melter"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"thor"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"hank"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"janet"},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":5,"actor":"","id":"jarvis","note":""},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":5,"id":"namor"},{"op":"add","t":"VisionQuest","n":6,"actor":"","id":"drjosephinecarrington","note":""},{"op":"rowedit","t":"VisionQuest","n":6,"id":"drjosephinecarrington","actor":"T'Nia Miller","note":"in Jocasta's memories"},{"op":"note","id":"drjosephinecarrington","e":"616","u":"VisionQuest#6","text":"In the memories Jocasta shows Ultron, Jo's father dies of a degenerative brain disease and she turns to neuroscience and AI. Her scanned brain becomes the blueprint for Markridge's first AI and a plan to give everyone a nanobot companion. When she falls ill with the same disease, her colleagues sell the work to Stark Industries, and the nanobots are locked away behind their biometric keys."},{"op":"untag","t":"Fantastic Four (1967 animated series)","n":2,"id":"baronhugo67"},{"op":"char","id":"jean78","name":"Jean (skydiver)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":3,"actor":"Kelly Harmon","role":"Jean","id":"jean78","note":""},{"op":"char","id":"turner78","name":"Turner (skydiving-show pilot)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":3,"actor":"Michael Swan","role":"Turner","id":"turner78","note":""},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":2,"actor":"","id":"tracee","note":"","sg":1},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":2,"actor":"","id":"keanukielbasa","note":"","sg":1},{"op":"char","id":"alex78","name":"Alex (La Fronte's associate)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":6,"actor":"Sandy McPeak","role":"Alex","id":"alex78","note":""},{"op":"char","id":"callahan78","name":"Callahan (garage owner)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Dick O'Neill","role":"Callahan","id":"callahan78","note":""},{"op":"char","id":"leo78","name":"Leo (Joe Conti's old crew chief)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Lee De Broux","role":"Leo","id":"leo78","note":""},{"op":"char","id":"danny78","name":"Danny (Clyde's partner)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Frank Doubleday","role":"Danny","id":"danny78","note":""},{"op":"char","id":"clyde78","name":"Clyde (mobster)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Alex Rebar","role":"Clyde","id":"clyde78","note":""},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":7,"actor":"","id":"keanukielbasa","note":"","sg":1},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":8,"actor":"","id":"keanukielbasa","note":"","sg":1},{"op":"add","t":"Spider-Man: The Video Game (1991 arcade)","n":null,"actor":"","id":"doomlmds81","note":""},{"op":"note","id":"doomlmds81","e":"TRN332","u":"Spider-Man: The Video Game (1991 arcade)","text":"Only Doom's LMDs are actually fought in this game"},{"op":"add","t":"Spider-Man: The Video Game (1991 arcade)","n":null,"actor":"","id":"venomsym","note":""}]};/*ML_USER_EDITS_END*/
   /*ML_SHARED_PICS_BEGIN*/var SHARED_PICS = {};/*ML_SHARED_PICS_END*/
-  var LEDGER_VERSION = /*ML_V*/1304/*ML_V_END*/;
+  var LEDGER_VERSION = /*ML_V*/1305/*ML_V_END*/;
   var ML_PENDING_KEY = "mlUserEditsPending1", ML_SAVED_KEY = "mlUserEditsSavedAs1";
   var ML_PENDING = [];
 
@@ -14839,7 +15054,7 @@
       + '<button data-lbf="clear">Clear focus</button><button data-lbf="cancel">Cancel</button></div>'
       + '<div class="lbacts"><button data-lba="assign">Assign to\u2026</button>'
       + '<button data-lba="def">Make default</button><button data-lba="ren">Rename</button>'
-      + '<button data-lba="rm" class="lbrm">Remove</button></div>'
+      + '<button data-lba="rm" class="lbrm">Remove</button></div><div class="lbvar"></div>'
       + '<div class="lbassign"><div class="lbashead"><span>Show this picture for\u2026 <span class="lbashint">tap to turn on or off</span></span>'
       + '<button class="lbasdone">Done</button></div><div class="lbaslist"></div></div>';
     document.body.appendChild(el);
@@ -14878,7 +15093,7 @@
       } else g = null;
     }
     el.addEventListener("pointerdown", function (e) {
-      if (e.target.closest(".lbclose, .lbcrop, .lbfocus, .lbacts, .lbassign, .lbfl, .lbfbar")) return;
+      if (e.target.closest(".lbclose, .lbcrop, .lbfocus, .lbacts, .lbvar, .lbassign, .lbfl, .lbfbar")) return;
       el.setPointerCapture && el.setPointerCapture(e.pointerId);
       pts[e.pointerId] = { x: e.clientX, y: e.clientY };
       if (list().length === 1) moved = false;
@@ -15293,7 +15508,7 @@
       var list = currentList();
       // the default and anything you added stay; only fetched extras go
       var sl = slotsFor(id), slotted = {};
-      Object.keys(sl).forEach(function (r) { slotted[sl[r][0]] = 1; });
+      Object.keys(sl).forEach(function (r) { slotUrlsOf(sl[r]).forEach(function (u) { slotted[u] = 1; }); });
       // default, your own links and anything sitting in a slot all survive
       state.portraits[id] = list.filter(function (x, i) { return i === 0 || x[2] || slotted[x[0]]; });
       await save();
@@ -15339,7 +15554,7 @@
         var v = prompt("Label for this version \u2014 the Earth it is from, or how it differs:", cur);
         if (v === null) return;
         v = v.trim();
-        if (v && v !== slotLabel(k)) sl[k][2] = v; else if (sl[k].length > 2) sl[k].length = 2;
+        if (v && v !== slotLabel(k)) sl[k][2] = v; else if (sl[k].length > 2) sl[k][2] = null;
         await save();
         renderChars();
       });
@@ -15349,9 +15564,8 @@
         var list = currentList(), i = +cb.getAttribute("data-ix"), k = cb.getAttribute("data-slotkey");
         if (!list[i]) return;
         if (!state.slots[id]) state.slots[id] = {};
-        if (cb.checked) { state.slots[id][k] = [list[i][0], list[i][1]]; picAutoRelabel(id, list[i][0], k); }
-        else if (state.slots[id][k] && state.slots[id][k][0] === list[i][0]) delete state.slots[id][k];
-        if (!Object.keys(state.slots[id]).length) delete state.slots[id];
+        if (cb.checked) slotSetDefault(id, k, list[i][0]);
+        else slotDrop(id, k, list[i][0]);
         await save();
         renderChars();
       });
@@ -20199,7 +20413,7 @@
       Object.keys(state.portraits || {}).forEach(function (id) {
         var list = state.portraits[id] || [];
         var sl = (state.slots && state.slots[id]) || {}, slotted = {};
-        Object.keys(sl).forEach(function (r) { slotted[sl[r][0]] = 1; });
+        Object.keys(sl).forEach(function (r) { slotUrlsOf(sl[r]).forEach(function (u) { slotted[u] = 1; }); });
         var keep = list.filter(function (x, i) {
           return i === 0 || (Array.isArray(x) && x[2]) || slotted[Array.isArray(x) ? x[0] : x.u];
         });
@@ -22708,7 +22922,7 @@
     if (!list || !list.length) return;
     // Never drop a picture that is assigned somewhere, pinned, or a Before/After pick.
     var inUse = {};
-    try { var sl0 = slotsFor(id) || {}; Object.keys(sl0).forEach(function (k) { if (sl0[k]) inUse[sl0[k][0]] = 1; }); } catch (e) {}
+    try { var sl0 = slotsFor(id) || {}; Object.keys(sl0).forEach(function (k) { slotUrlsOf(sl0[k]).forEach(function (u) { inUse[u] = 1; }); }); } catch (e) {}
     Object.keys(state.xfPics || {}).forEach(function (k) { if (k.split("|")[0] === id) (state.xfPics[k] || []).forEach(function (u) { if (u) inUse[u] = 1; }); });
     ((state.xfMain && state.xfMain[id]) || []).forEach(function (u) { if (u) inUse[u] = 1; });
     var mine = list.filter(function (x) {
@@ -22803,7 +23017,7 @@
       var CAP = imgCap(id), over = cur.length + fresh - CAP;
       if (over > 0) {
         var sl = slotsFor(id), slotted = {};
-        Object.keys(sl).forEach(function (r) { slotted[sl[r][0]] = 1; });
+        Object.keys(sl).forEach(function (r) { slotUrlsOf(sl[r]).forEach(function (u) { slotted[u] = 1; }); });
         for (var di = cur.length - 1; di > 0 && over > 0; di--) {
           var x = cur[di], lab = String(x[1] || "");
           if (x[2] || slotted[x[0]] || / still$|\(actor photo\)$/.test(lab)) continue;
