@@ -2151,6 +2151,7 @@
     if (!state.migr) state.migr = {};
     try { picOrphans(); } catch (e) {}
     spideySeg();
+    try { picTidy(); } catch (e) {}
     if (state.migr.fbmt26) return;
     var pre = "Fred and Barney Meet the Thing \u2022 S1E", seen = [];
     function fix(o) {
@@ -3538,6 +3539,7 @@
     sl[k] = slotPack(url, picListLabel(id, url) || "Image", cur && cur[2], alts);
     picAutoRelabel(id, url, k);
     LAST_ASSIGN = { id: id, k: k };
+    if (k.indexOf("w:") !== 0 && k.indexOf("a:") !== 0) picEarthFill(id, slotKeyEarth(k), url);
   }
   function slotDrop(id, k, url) {
     if (!state.slots) state.slots = {};
@@ -3550,6 +3552,78 @@
       else delete sl[k];
     } else sl[k] = slotPack(cur[0], cur[1], cur[2], alts.filter(function (x) { return x[0] !== url; }));
     if (!Object.keys(sl).length) delete state.slots[id];
+    if (k.indexOf("w:") !== 0 && k.indexOf("a:") !== 0) picEarthFill(id, slotKeyEarth(k));
+  }
+  function slotKeyEarth(k) {
+    if (k.indexOf("w:") === 0) return k.slice(2);
+    if (k.indexOf("a:") === 0) {
+      var r = k.slice(2); r = r.slice(0, r.lastIndexOf("|"));
+      return r.indexOf("w:") === 0 ? r.slice(2) : slotEarth(slotEntryTitle(r));
+    }
+    var t = k.slice(2);
+    if (k.indexOf("p:") === 0) t = t.slice(0, t.lastIndexOf("#"));
+    return slotEarth(slotEntryTitle(t));
+  }
+  /* An Earth with no picture of its own takes one from its entries: the picture just assigned, else the
+     first entry (in order) or episode there that has one. It is marked as automatic (slot[4] = 1), so it
+     follows the entries: take the entry's picture off and the Earth's goes too, or moves to the next one.
+     Setting the Earth by hand clears the mark and it stays put. */
+  function picEarthFill(id, e, url) {
+    if (!e || isKindKey(id)) return;
+    var all = slotsFor(id), w = all["w:" + e];
+    if (w && !w[4]) return;
+    var here = function (u) {
+      return Object.keys(all).some(function (k) { return k.indexOf("w:") !== 0 && k.indexOf("a:") !== 0 && slotKeyEarth(k) === e && slotHas(all[k], u); });
+    };
+    if (w && here(w[0])) return;
+    var pick = null;
+    if (url && here(url)) Object.keys(all).forEach(function (k) {
+      if (!pick && k.indexOf("w:") !== 0 && k.indexOf("a:") !== 0 && all[k][0] === url && slotKeyEarth(k) === e) pick = all[k];
+    });
+    if (!pick) allAppearances(id).forEach(function (a) {
+      if (pick || slotEarth(a.title) !== e) return;
+      var v = all["e:" + slotEntryKey(a.title)];
+      if (v) pick = v;
+    });
+    if (!pick) Object.keys(all).forEach(function (k) {
+      if (!pick && k.indexOf("p:") === 0 && slotKeyEarth(k) === e) pick = all[k];
+    });
+    if (!state.slots) state.slots = {};
+    if (!state.slots[id]) state.slots[id] = {};
+    var sl = state.slots[id];
+    if (!pick) {
+      if (sl["w:" + e] && sl["w:" + e][4]) delete sl["w:" + e];
+      if (!Object.keys(sl).length) delete state.slots[id];
+      return;
+    }
+    var lab = picAutoLabel(id, "w:" + e), v = picVarOf(pick[1]);
+    sl["w:" + e] = [pick[0], lab ? picVarAdd(lab, v) : pick[1], null, null, 1];
+  }
+  /* v1306, once: pictures still called "Uploaded" (or "Added by hand", "Image") that are assigned somewhere
+     take the automatic name of the most specific place they're on, and Earths with entry pictures but none
+     of their own get one. */
+  function picTidy() {
+    if (!state.migr) state.migr = {};
+    if (state.migr.picTidy1) return;
+    var GEN = /^(Uploaded( \d+)?|Added by hand|Image|)$/;
+    var rank = function (k) { return k.indexOf("p:") === 0 ? 0 : k.indexOf("a:") === 0 ? 1 : k.indexOf("e:") === 0 ? 2 : 3; };
+    Object.keys(state.slots || {}).forEach(function (id) {
+      if (isKindKey(id)) return;
+      try {
+        var sl = state.slots[id] || {}, best = {};
+        Object.keys(sl).forEach(function (k) {
+          slotUrlsOf(sl[k]).forEach(function (u) { if (!best[u] || rank(k) < rank(best[u])) best[u] = k; });
+        });
+        var list = state.portraits && state.portraits[id];
+        if (list) list.slice().forEach(function (x) {
+          if (Array.isArray(x) && best[x[0]] && GEN.test(String(x[1] || "").trim())) picAutoRelabel(id, x[0], best[x[0]]);
+        });
+        var earths = {};
+        Object.keys(sl).forEach(function (k) { if (k.indexOf("w:") !== 0 && k.indexOf("a:") !== 0) earths[slotKeyEarth(k)] = 1; });
+        Object.keys(earths).forEach(function (e) { picEarthFill(id, e); });
+      } catch (err) {}
+    });
+    state.migr.picTidy1 = 1;
   }
   function picAutoRelabel(id, url, k) {
     var lab = picAutoLabel(id, k);
@@ -4038,6 +4112,7 @@
     if (ce && ce === e) return imgForEntry(id, charCtx.title, charCtx.actor, charCtx.ep);
     return earthImg(id, e);
   }
+  var PIC_SWIPE_AT = 0;
   var STACK_ALT = null;   // { id, k, i }: which of a slot's pictures the profile is showing
   function stackHTML(id, e) {
     var all = charImgs(id), real = realImgs(id), main = stackMain(id, e) || defaultImg(id, e) || all[0];
@@ -4272,6 +4347,7 @@
       c.addEventListener("click", function (ev) {
         var cb = ev && ev.target && ev.target.closest && ev.target.closest("[data-cyc],[data-cycdef]");
         if (cb) { ev.stopPropagation(); stackCycle(id, e, cb); return; }
+        if (Date.now() - PIC_SWIPE_AT < 500) return;   // the end of a swipe on the picture isn't a tap
         var box = c.closest(".pstackcards");
         // the cards tucked under the main one open the gallery
         if (!c.classList.contains("main") && !box.classList.contains("open")) { picGallery(id, { e: e }); return; }
@@ -13707,7 +13783,7 @@
      the file (the next version number) with them built in. */
   /*ML_USER_EDITS_BEGIN*/var USER_EDITS = {"v":1,"ops":[{"op":"name","id":"sam78","name":"Sam (Swift's enforcer)"},{"op":"rowedit","t":"The Incredible Hulk (1978) \u2014 Season 3","n":7,"id":"sam78","actor":"Jon Cedar","note":"Credited as \"Sam\""},{"op":"untag","t":"The Incredible Hulk (1978) \u2014 Season 3","n":8,"id":"croft78"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jimhammond","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jimhammond","actor":"","note":"in a painting"},{"op":"char","id":"allisonhogan","name":"Allison Hogan","e":"616"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"allisonhogan","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"allisonhogan","actor":"Orla Brady","note":"avatar image"},{"op":"char","id":"edithmarks","name":"Edith Marks","e":"616"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"edithmarks","note":"avatar image"},{"op":"rowedit","t":"VisionQuest","n":3,"id":"edithmarks","actor":"Emily Hampshire","note":"avatar image"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jarvis","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jarvis","actor":"James D'Arcy","note":"avatar image"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jarvis_ai","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jarvis_ai","actor":"James D'Arcy","note":"mentioned"},{"op":"char","id":"drjosephinecarrington","name":"Dr. Josephine Carrington","e":"616"},{"op":"add","t":"VisionQuest","n":4,"actor":"","id":"drjosephinecarrington","note":"Mentioned"},{"op":"rowedit","t":"VisionQuest","n":4,"id":"drjosephinecarrington","actor":"T'Nia Miller","note":"Mentioned"},{"op":"intro","id":"allisonhogan","e":"616","text":"Allison Hogan is a woman from Tony Stark's life, and the real person he modelled F.R.I.D.A.Y.'s face and voice on."},{"op":"note","id":"allisonhogan","e":"616","u":"VisionQuest#3","text":"F.R.I.D.A.Y. reveals that Tony built her avatar in Allison Hogan's image, one of several of his AIs modelled on people he knew."},{"op":"intro","id":"edithmarks","e":"616","text":"Edith Marks is a test pilot whose life was marred by tragedy, and the real person behind E.D.I.T.H.'s face and voice."},{"op":"note","id":"edithmarks","e":"616","u":"VisionQuest#3","text":"F.R.I.D.A.Y. reveals that E.D.I.T.H. was modelled on her. It leaves E.D.I.T.H. wondering how much of who she is was ever her own."},{"op":"intro","id":"drjosephinecarrington","e":"616","text":"Dr. Josephine \u201cJo\u201d Carrington was an AI researcher who died of natural causes in 2008."},{"op":"note","id":"drjosephinecarrington","e":"616","u":"VisionQuest#4","text":"She was part of the research team behind the first synthetic consciousness. Years after her death, the colleagues she worked with are being killed one by one by the Butcherbird, a synthezoid built in her image, who claims to be her and says the team betrayed her."},{"op":"note","id":"jarvis","e":"616","u":"VisionQuest#3","text":"Decades later, F.R.I.D.A.Y. reveals that Tony modelled J.A.R.V.I.S. on him, the butler who looked after the Stark family, and gave the AI his face and voice."},{"op":"char","id":"selene78","name":"Selene","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":10,"actor":"Paulene Myers","role":"Selene","id":"selene78","note":""},{"op":"char","id":"louie78","name":"Louie","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":10,"actor":"Jarrod Johnson","role":"Louie","id":"louie78","note":""},{"op":"intro","id":"selene78","e":"400005","text":"Selene is an elderly woman in Dr. DuBois's New Orleans neighbourhood, and a believer in voodoo."},{"op":"note","id":"selene78","e":"400005","u":"The Incredible Hulk (1978) \u2014 Season 3#10","text":"For all her faith in Babalao, she takes her grandson Louie to Dr. DuBois for the series of injections he needs, against the dangerous disease that seems to have killed his brother. When Babalao orders her to kill the paralysed DuBois in a ritual, she refuses."},{"op":"intro","id":"louie78","e":"400005","text":"Louie is Selene's young grandson."},{"op":"note","id":"louie78","e":"400005","u":"The Incredible Hulk (1978) \u2014 Season 3#10","text":"He has a dangerous disease, apparently the one that killed his brother, and needs a series of injections over a short time. His grandmother brings him to Dr. DuBois for them."},{"op":"name","id":"raymond78","name":"Raymond Harmell"},{"op":"name","id":"gary78","name":"Gary (Slaters Heist)"},{"op":"name","id":"jim78","name":"Jim (Slaters Heist)"},{"op":"char","id":"sarekslater78","name":"Sarek Slater","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":11,"actor":"Mark Lenard","role":"Mr. Slater","id":"sarekslater78","note":"credited as \u201cMr. Slater\u201d"},{"op":"hc","id":"sarekslater78","e":"400005","paras":["Character's first name is a reference to the actor's Star Trek role"]},{"op":"intro","id":"sarekslater78","e":"400005","text":"Sarek Slater owns Slater's, a department store in Philadelphia."},{"op":"untag","t":"The Incredible Hulk (1978) \u2014 Season 3","n":18,"id":"johnnywolff78"},{"op":"char","id":"fats78","name":"Fats (Sam Monte's nephew)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":22,"actor":"Phil Rubenstein","role":"Fats","id":"fats78","note":""},{"op":"char","id":"rhondawilkes78","name":"Rhonda Wilkes","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":22,"actor":"Sheila Larken","role":"Rhonda Wilkes","id":"rhondawilkes78","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"bucky","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"erskine","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"kruger","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"redskull","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"antiquelady","note":""},{"op":"name","id":"adamwelsh78","name":"Capt. Adam Welsh"},{"op":"char","id":"drjasonspath78","name":"Dr. Jason Spath","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":2,"actor":"Arthur Rosenberg","role":"Dr. Jason Spath","id":"drjasonspath78","note":""},{"op":"char","id":"drjohnzeiderman78","name":"Dr. John Zeiderman","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":2,"actor":"Whit Bissell","role":"Dr. John Zeiderman","id":"drjohnzeiderman78","note":""},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"tony"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"blackknight"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"enchantress"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"executioner"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"melter"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"thor"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"hank"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"janet"},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":5,"actor":"","id":"jarvis","note":""},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":5,"id":"namor"},{"op":"add","t":"VisionQuest","n":6,"actor":"","id":"drjosephinecarrington","note":""},{"op":"rowedit","t":"VisionQuest","n":6,"id":"drjosephinecarrington","actor":"T'Nia Miller","note":"in Jocasta's memories"},{"op":"note","id":"drjosephinecarrington","e":"616","u":"VisionQuest#6","text":"In the memories Jocasta shows Ultron, Jo's father dies of a degenerative brain disease and she turns to neuroscience and AI. Her scanned brain becomes the blueprint for Markridge's first AI and a plan to give everyone a nanobot companion. When she falls ill with the same disease, her colleagues sell the work to Stark Industries, and the nanobots are locked away behind their biometric keys."},{"op":"untag","t":"Fantastic Four (1967 animated series)","n":2,"id":"baronhugo67"},{"op":"char","id":"jean78","name":"Jean (skydiver)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":3,"actor":"Kelly Harmon","role":"Jean","id":"jean78","note":""},{"op":"char","id":"turner78","name":"Turner (skydiving-show pilot)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":3,"actor":"Michael Swan","role":"Turner","id":"turner78","note":""},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":2,"actor":"","id":"tracee","note":"","sg":1},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":2,"actor":"","id":"keanukielbasa","note":"","sg":1},{"op":"char","id":"alex78","name":"Alex (La Fronte's associate)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":6,"actor":"Sandy McPeak","role":"Alex","id":"alex78","note":""},{"op":"char","id":"callahan78","name":"Callahan (garage owner)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Dick O'Neill","role":"Callahan","id":"callahan78","note":""},{"op":"char","id":"leo78","name":"Leo (Joe Conti's old crew chief)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Lee De Broux","role":"Leo","id":"leo78","note":""},{"op":"char","id":"danny78","name":"Danny (Clyde's partner)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Frank Doubleday","role":"Danny","id":"danny78","note":""},{"op":"char","id":"clyde78","name":"Clyde (mobster)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Alex Rebar","role":"Clyde","id":"clyde78","note":""},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":7,"actor":"","id":"keanukielbasa","note":"","sg":1},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":8,"actor":"","id":"keanukielbasa","note":"","sg":1},{"op":"add","t":"Spider-Man: The Video Game (1991 arcade)","n":null,"actor":"","id":"doomlmds81","note":""},{"op":"note","id":"doomlmds81","e":"TRN332","u":"Spider-Man: The Video Game (1991 arcade)","text":"Only Doom's LMDs are actually fought in this game"},{"op":"add","t":"Spider-Man: The Video Game (1991 arcade)","n":null,"actor":"","id":"venomsym","note":""}]};/*ML_USER_EDITS_END*/
   /*ML_SHARED_PICS_BEGIN*/var SHARED_PICS = {};/*ML_SHARED_PICS_END*/
-  var LEDGER_VERSION = /*ML_V*/1305/*ML_V_END*/;
+  var LEDGER_VERSION = /*ML_V*/1307/*ML_V_END*/;
   var ML_PENDING_KEY = "mlUserEditsPending1", ML_SAVED_KEY = "mlUserEditsSavedAs1";
   var ML_PENDING = [];
 
@@ -20254,7 +20330,7 @@
 
     // On a character profile, a sideways swipe moves along the Characters list.
     (function () {
-      var v = document.getElementById("charsview"), x0 = 0, y0 = 0, t0 = 0, drag = false;
+      var v = document.getElementById("charsview"), x0 = 0, y0 = 0, t0 = 0, drag = false, picCard = null;
       function body() { return document.getElementById("charsbody"); }
       // anything that scrolls sideways (cast reels, picture strips, tabs) keeps the swipe
       function sideScroller(el) {
@@ -20272,6 +20348,9 @@
         var tg = e.target;
         if (!tg || !tg.closest || !tg.closest("#charsbody")) return;
         if (tg.closest("input, textarea, select, .castreel, .pstackcards.open") || sideScroller(tg)) return;
+        // on the main picture a swipe flips through that slot's pictures; with only one there, it does nothing
+        picCard = tg.closest(".pcard.main");
+        if (picCard && (!picCard.querySelector(".pcyc") || tg.closest(".pcyc"))) { picCard = null; return; }
         x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); drag = false;
       }, { passive: true });
       v.addEventListener("touchmove", function (e) {
@@ -20279,10 +20358,10 @@
         var dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
         if (!drag && (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy))) return;
         drag = true;
-        var w = body();
+        var w = picCard ? picCard.querySelector(".pcardimg") : body();
         if (!w) return;
         w.style.transition = "none";
-        w.style.transform = "translateX(" + (dx * 0.55) + "px)";
+        w.style.transform = "translateX(" + (dx * (picCard ? 0.8 : 0.55)) + "px)";
         w.style.opacity = String(Math.max(0.35, 1 - Math.abs(dx) / 500));
       }, { passive: true });
       var end = function (e) {
@@ -20291,6 +20370,27 @@
         var dx = ct ? ct.clientX - x0 : 0, dy = ct ? ct.clientY - y0 : 0;
         t0 = 0;
         var go = drag && Math.abs(dx) >= 55 && Math.abs(dx) > Math.abs(dy) * 1.2;
+        if (picCard) {
+          var pc = picCard, pi = pc.querySelector(".pcardimg");
+          picCard = null;
+          if (drag) PIC_SWIPE_AT = Date.now();
+          drag = false;
+          if (pi) { pi.style.transition = "transform .15s ease-out, opacity .15s ease-out"; pi.style.transform = "translateX(0)"; pi.style.opacity = "1"; }
+          if (!go) return;
+          var btn = pc.querySelector('[data-cyc="' + (dx < 0 ? 1 : -1) + '"]');
+          if (btn) btn.click();
+          var ni = document.querySelector("#cstack .pcard.main .pcardimg");
+          if (ni) {
+            ni.style.transition = "none";
+            ni.style.transform = "translateX(" + (dx < 0 ? 60 : -60) + "px)";
+            ni.style.opacity = "0.3";
+            requestAnimationFrame(function () { requestAnimationFrame(function () {
+              ni.style.transition = "transform .2s ease-out, opacity .2s ease-out";
+              ni.style.transform = "translateX(0)"; ni.style.opacity = "1";
+            }); });
+          }
+          return;
+        }
         var w = body();
         if (w) {
           w.style.transition = "transform .15s ease-out, opacity .15s ease-out";
