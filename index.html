@@ -3570,7 +3570,7 @@
   /* Transformation stages: a character who goes through more than two forms on one Earth has them named
      here, in order. A picture's look can be one of its Earth's stages; the profile steps through them in order
      and shows a strip of the stages under the picture. */
-  var STAGES = {"redskull": {"697064": ["Child", "Red Skull", "Plastic surgery"]}, "bruce": {"616": ["Bruce Banner", "Hulk", "Smart Hulk"]}, "steve": {"616": ["Pre-serum", "Captain America", "Old man"]}, "groot": {"616": ["Original", "Baby", "Teen", "Grown again"]}, "blonsky": {"616": ["Emil Blonsky", "Super soldier", "Abomination"]}, "ultron": {"616": ["Iron Legion drone", "First body", "Ultron Prime"]}, "bob": {"616": ["Bob", "Sentry", "The Void"]}, "spot": {"1610": ["Jonathan Ohnn", "The Spot", "Fully powered"]}, "morbius": {"688": ["Sick", "Cured", "Vampire"]}, "bernice90": {"697064": ["1943", "Present day"]}, "louis90": {"697064": ["1943", "Present day"]}, "kimball90": {"697064": ["1943", "Present day"]}, "fleming90": {"697064": ["1943", "Present day"]}, "kolawetz90": {"697064": ["1943", "Present day"]}, "sue": {"94000": ["1984", "Sue Storm", "Invisible Woman"]}, "johnny": {"94000": ["1984", "Johnny Storm", "Human Torch"]}};
+  var STAGES = {"redskull": {"697064": ["Child", "Red Skull", "Plastic surgery"]}, "bruce": {"616": ["Bruce Banner", "Hulk", "Smart Hulk"]}, "steve": {"616": ["Pre-serum", "Captain America", "Old man"]}, "groot": {"616": ["Original", "Baby", "Teen", "Grown again"]}, "blonsky": {"616": ["Emil Blonsky", "Super soldier", "Abomination"]}, "ultron": {"616": ["Iron Legion drone", "First body", "Ultron Prime"]}, "bob": {"616": ["Bob", "Sentry", "The Void"]}, "spot": {"1610": ["Jonathan Ohnn", "The Spot", "Fully powered"]}, "morbius": {"688": ["Sick", "Cured", "Vampire"]}, "bernice90": {"697064": ["1943", "Present day"]}, "louis90": {"697064": ["1943", "Present day"]}, "kimball90": {"697064": ["1943", "Present day"]}, "fleming90": {"697064": ["1943", "Present day"]}, "kolawetz90": {"697064": ["1943", "Present day"]}, "sue": {"94000": ["1984", "Sue Storm", "Invisible Woman"]}, "johnny": {"94000": ["1984", "Johnny Storm", "Human Torch"]}, "reed": {"94000": ["1984", "Reed Richards", "Mister Fantastic"]}, "ben": {"94000": ["1984", "Ben Grimm", "The Thing"]}};
   /* One system for every change a character goes through. STAGES names them by hand; a character with an
      origin (NAME_REVEALS) gets them from the origin itself: the name before, then each new name (or the
      origin's own steps). The origin screen's Before is the first stage and its After the last, so picking a
@@ -12729,7 +12729,7 @@
   /* Time gaps: a character met young and then old in one entry (STAGES gives the names, first and last).
      Ticking the entry off plays a "years later" screen, like an origin, from the first stage's picture to
      the last's; if they die in the same entry it runs straight on into the death card. */
-  var TIME_GAPS = {"bernice90": {"697064": {"at": "Captain America (1990, Albert Pyun) (Director's Cut)", "kick": "Fifty years later"}}, "louis90": {"697064": {"at": "Captain America (1990, Albert Pyun) (Director's Cut)", "kick": "Fifty years later", "names": ["Lieutenant Colonel Ralston Louis", "Colonel Ralston Louis"], "note": "He never got to tell Steve how he felt about him. Now the dementia has taken the chance away."}}, "kimball90": {"697064": {"at": "Captain America (1990, Albert Pyun) (Director's Cut)", "kick": "Fifty years later", "names": ["Tom Kimball", "President Tom Kimball"]}}, "fleming90": {"697064": {"at": "Captain America (1990, Albert Pyun) (Director's Cut)", "kick": "Fifty years later", "names": ["Lieutenant Fleming", "General Fleming"]}}, "kolawetz90": {"697064": {"at": "Captain America (1990, Albert Pyun) (Director's Cut)", "kick": "Fifty years later"}}, "sue": {"94000": {"at": "The Fantastic Four (1994, Roger Corman — never officially released, bootleg only)", "kick": "Ten years later", "stages": ["1984", "Sue Storm"]}}, "johnny": {"94000": {"at": "The Fantastic Four (1994, Roger Corman — never officially released, bootleg only)", "kick": "Ten years later", "stages": ["1984", "Johnny Storm"]}}};
+  var TIME_GAPS = {"bernice90": {"697064": {"at": "Captain America (1990, Albert Pyun) (Director's Cut)", "kick": "Fifty years later"}}, "louis90": {"697064": {"at": "Captain America (1990, Albert Pyun) (Director's Cut)", "kick": "Fifty years later", "names": ["Lieutenant Colonel Ralston Louis", "Colonel Ralston Louis"], "note": "He never got to tell Steve how he felt about him. Now the dementia has taken the chance away."}}, "kimball90": {"697064": {"at": "Captain America (1990, Albert Pyun) (Director's Cut)", "kick": "Fifty years later", "names": ["Tom Kimball", "President Tom Kimball"]}}, "fleming90": {"697064": {"at": "Captain America (1990, Albert Pyun) (Director's Cut)", "kick": "Fifty years later", "names": ["Lieutenant Fleming", "General Fleming"]}}, "kolawetz90": {"697064": {"at": "Captain America (1990, Albert Pyun) (Director's Cut)", "kick": "Fifty years later"}}, "sue": {"94000": {"at": "The Fantastic Four (1994, Roger Corman — never officially released, bootleg only)", "kick": "Ten years later", "stages": ["1984", "Sue Storm"]}}, "johnny": {"94000": {"at": "The Fantastic Four (1994, Roger Corman — never officially released, bootleg only)", "kick": "Ten years later", "stages": ["1984", "Johnny Storm"]}}, "reed": {"94000": {"at": "The Fantastic Four (1994, Roger Corman — never officially released, bootleg only)", "kick": "Ten years later", "stages": ["1984", "Reed Richards"]}}, "ben": {"94000": {"at": "The Fantastic Four (1994, Roger Corman — never officially released, bootleg only)", "kick": "Ten years later", "stages": ["1984", "Ben Grimm"]}}};
   /* TIME_GAPS[id][earth] is one gap or a list of them: {at, kick, stages?, names?}. stages: which of the
      character's stages the screen walks (default: all of them); names: what they're called at each step, so a
      rise in rank shows (Lieutenant Fleming → General Fleming). A promotion with no time gap is the same thing
@@ -12838,7 +12838,7 @@
     ev.preventDefault(); ev.stopPropagation();
     gapPlay(b.getAttribute("data-gapplay"), b.getAttribute("data-gape"), +(b.getAttribute("data-gapi") || 0));
   }, true);
-  function gapShow(id, e, gi, replay) {
+  function gapShow(id, e, gi, replay, takeOver) {
     var g = gapsOf(id, e)[gi || 0], st = g && (g.stages || stagesOf(id, e));
     if (!g || XF_OPEN) return;
     if (!st || !st.length) st = (g.names || []).map(function () { return null; });
@@ -12871,6 +12871,8 @@
       fin = true;
       if (run) run.stop();
       document.removeEventListener("keydown", onKey);
+      var nx = viaBack ? null : xfFollow(id, g.at, replay, true);
+      if (nx) { xfRunOn(nx, el, replay); return; }
       var ch = viaBack ? -1 : dthChainFor(id, g.at), rx = !viaBack && ch < 0 && replay ? dthReplayFor(id, g.at) : null;
       if (ch >= 0 || rx) {
         dthCard(ch >= 0 ? DTH_Q.splice(ch, 1)[0].x : rx, false, after, true);
@@ -12884,7 +12886,8 @@
     function onKey(ev) { if (ev.key === "Escape" || ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); el.click(); } }
     run = xfStepper(el, id, steps, finish);
     document.addEventListener("keydown", onKey);
-    pushScreen(function () { finish(true); }, true);
+    var closer = function () { finish(true); };
+    if (takeOver && navStack.length) { closer.mlOverlay = 1; navStack[navStack.length - 1] = closer; } else pushScreen(closer, true);
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("on"); }); });
   }
   // state.revealsListed holds every stage the app has met. A stage met for the first time
@@ -12909,7 +12912,44 @@
       else if (!done && seen[x.k]) { delete seen[x.k]; changed = true; }
     });
     if (changed) { try { saveSoon(); } catch (e) {} }
+    // one character's screens together: their time gap, then their origin
+    var firstAt = {};
+    XF_Q.forEach(function (x, i) { if (!(x.id in firstAt)) firstAt[x.id] = i; });
+    // characters in billing order (the entry's credits), each one's screens kept together
+    var rank = {};
+    XF_Q.forEach(function (x) {
+      if (x.id in rank) return;
+      var at = x.gap ? x.at : (revealStage(x.id, x.si) || {}).at, rows = at ? ((CREDITS[lbParse(at).t] || {}).c || []) : [], ri = -1;
+      rows.forEach(function (r, i) { if (ri < 0 && r[1] === x.id) ri = i; });
+      rank[x.id] = ri < 0 ? 1e6 + firstAt[x.id] : ri;
+    });
+    XF_Q = XF_Q.map(function (x, i) { return [x, i]; })
+      .sort(function (a, b) { return rank[a[0].id] - rank[b[0].id] || a[1] - b[1]; })
+      .map(function (p) { return p[0]; });
     xfNext();
+  }
+  /* The next screen of the same character's story in the same entry: queued from a check-off, or (on a replay
+     from the profile) the origin that follows a time gap. */
+  function xfFollow(id, at, replay, fromGap) {
+    var a = lbParse(at);
+    for (var i = 0; i < XF_Q.length; i++) {
+      var x = XF_Q[i], xat = x.gap ? x.at : (revealStage(x.id, x.si) || {}).at;
+      if (x.id !== id || !xat) continue;
+      var b = lbParse(xat);
+      if (b.t === a.t && b.n === a.n) return XF_Q.splice(i, 1)[0];
+    }
+    if (replay && fromGap && NAME_REVEALS[id]) {
+      var hit = null;
+      revealStages(id).forEach(function (r, si) { if (!hit && r.at === at) hit = { id: id, si: si }; });
+      return hit;
+    }
+    return null;
+  }
+  // start the next screen right over this one: it takes this one's place in the back history
+  function xfRunOn(nx, el, replay) {
+    XF_OPEN = false;
+    if (nx.gap) gapShow(nx.id, nx.gap, nx.gi || 0, replay, true); else xfShow(nx.id, nx.si, replay, true);
+    setTimeout(function () { el.remove(); }, 900);
   }
   function xfNext() {
     if (XF_OPEN || !XF_Q.length || DTH_OPEN) return;
@@ -12928,7 +12968,7 @@
     var x = lbParse(r.at), ci = chunkInfo(x.t);
     return x.n === null ? x.t : ((ci ? ci.show : x.t) + " \u00b7 " + lbSrc(r.at));
   }
-  function xfShow(id, si, replay) {
+  function xfShow(id, si, replay, takeOver) {
     si = si || 0;
     var r = revealStage(id, si);
     if (!r || XF_OPEN) return;
@@ -12980,6 +13020,8 @@
       document.removeEventListener("keydown", onKey);
       // dies in the same entry: the death card fades in right over the origin, with the same picture,
       // and takes over the origin's place in the back history (no back step, so nothing closes it early)
+      var nx = viaBack ? null : xfFollow(id, r.at, replay, false);
+      if (nx) { xfRunOn(nx, el, replay); return; }
       var ch = viaBack ? -1 : dthChainFor(id, r.at), rx = !viaBack && ch < 0 && replay ? dthReplayFor(id, r.at) : null;
       if (ch >= 0 || rx) {
         dthCard(ch >= 0 ? DTH_Q.splice(ch, 1)[0].x : rx, false, after, true);
@@ -12993,7 +13035,8 @@
     function onKey(ev) { if (ev.key === "Escape" || ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); el.click(); } }
     run = xfStepper(el, id, steps, finish);
     document.addEventListener("keydown", onKey);
-    pushScreen(function () { finish(true); }, true);
+    var closer = function () { finish(true); };
+    if (takeOver && navStack.length) { closer.mlOverlay = 1; navStack[navStack.length - 1] = closer; } else pushScreen(closer, true);
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add("on"); }); });
   }
   // The two pictures of a transformation. Your own choice (state.xfPics, one pair per reveal,
@@ -14342,7 +14385,7 @@
      the file (the next version number) with them built in. */
   /*ML_USER_EDITS_BEGIN*/var USER_EDITS = {"v":1,"ops":[{"op":"name","id":"sam78","name":"Sam (Swift's enforcer)"},{"op":"rowedit","t":"The Incredible Hulk (1978) \u2014 Season 3","n":7,"id":"sam78","actor":"Jon Cedar","note":"Credited as \"Sam\""},{"op":"untag","t":"The Incredible Hulk (1978) \u2014 Season 3","n":8,"id":"croft78"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jimhammond","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jimhammond","actor":"","note":"in a painting"},{"op":"char","id":"allisonhogan","name":"Allison Hogan","e":"616"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"allisonhogan","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"allisonhogan","actor":"Orla Brady","note":"avatar image"},{"op":"char","id":"edithmarks","name":"Edith Marks","e":"616"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"edithmarks","note":"avatar image"},{"op":"rowedit","t":"VisionQuest","n":3,"id":"edithmarks","actor":"Emily Hampshire","note":"avatar image"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jarvis","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jarvis","actor":"James D'Arcy","note":"avatar image"},{"op":"add","t":"VisionQuest","n":3,"actor":"","id":"jarvis_ai","note":""},{"op":"rowedit","t":"VisionQuest","n":3,"id":"jarvis_ai","actor":"James D'Arcy","note":"mentioned"},{"op":"char","id":"drjosephinecarrington","name":"Dr. Josephine Carrington","e":"616"},{"op":"add","t":"VisionQuest","n":4,"actor":"","id":"drjosephinecarrington","note":"Mentioned"},{"op":"rowedit","t":"VisionQuest","n":4,"id":"drjosephinecarrington","actor":"T'Nia Miller","note":"Mentioned"},{"op":"intro","id":"allisonhogan","e":"616","text":"Allison Hogan is a woman from Tony Stark's life, and the real person he modelled F.R.I.D.A.Y.'s face and voice on."},{"op":"note","id":"allisonhogan","e":"616","u":"VisionQuest#3","text":"F.R.I.D.A.Y. reveals that Tony built her avatar in Allison Hogan's image, one of several of his AIs modelled on people he knew."},{"op":"intro","id":"edithmarks","e":"616","text":"Edith Marks is a test pilot whose life was marred by tragedy, and the real person behind E.D.I.T.H.'s face and voice."},{"op":"note","id":"edithmarks","e":"616","u":"VisionQuest#3","text":"F.R.I.D.A.Y. reveals that E.D.I.T.H. was modelled on her. It leaves E.D.I.T.H. wondering how much of who she is was ever her own."},{"op":"intro","id":"drjosephinecarrington","e":"616","text":"Dr. Josephine \u201cJo\u201d Carrington was an AI researcher who died of natural causes in 2008."},{"op":"note","id":"drjosephinecarrington","e":"616","u":"VisionQuest#4","text":"She was part of the research team behind the first synthetic consciousness. Years after her death, the colleagues she worked with are being killed one by one by the Butcherbird, a synthezoid built in her image, who claims to be her and says the team betrayed her."},{"op":"note","id":"jarvis","e":"616","u":"VisionQuest#3","text":"Decades later, F.R.I.D.A.Y. reveals that Tony modelled J.A.R.V.I.S. on him, the butler who looked after the Stark family, and gave the AI his face and voice."},{"op":"char","id":"selene78","name":"Selene","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":10,"actor":"Paulene Myers","role":"Selene","id":"selene78","note":""},{"op":"char","id":"louie78","name":"Louie","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":10,"actor":"Jarrod Johnson","role":"Louie","id":"louie78","note":""},{"op":"intro","id":"selene78","e":"400005","text":"Selene is an elderly woman in Dr. DuBois's New Orleans neighbourhood, and a believer in voodoo."},{"op":"note","id":"selene78","e":"400005","u":"The Incredible Hulk (1978) \u2014 Season 3#10","text":"For all her faith in Babalao, she takes her grandson Louie to Dr. DuBois for the series of injections he needs, against the dangerous disease that seems to have killed his brother. When Babalao orders her to kill the paralysed DuBois in a ritual, she refuses."},{"op":"intro","id":"louie78","e":"400005","text":"Louie is Selene's young grandson."},{"op":"note","id":"louie78","e":"400005","u":"The Incredible Hulk (1978) \u2014 Season 3#10","text":"He has a dangerous disease, apparently the one that killed his brother, and needs a series of injections over a short time. His grandmother brings him to Dr. DuBois for them."},{"op":"name","id":"raymond78","name":"Raymond Harmell"},{"op":"name","id":"gary78","name":"Gary (Slaters Heist)"},{"op":"name","id":"jim78","name":"Jim (Slaters Heist)"},{"op":"char","id":"sarekslater78","name":"Sarek Slater","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":11,"actor":"Mark Lenard","role":"Mr. Slater","id":"sarekslater78","note":"credited as \u201cMr. Slater\u201d"},{"op":"hc","id":"sarekslater78","e":"400005","paras":["Character's first name is a reference to the actor's Star Trek role"]},{"op":"intro","id":"sarekslater78","e":"400005","text":"Sarek Slater owns Slater's, a department store in Philadelphia."},{"op":"untag","t":"The Incredible Hulk (1978) \u2014 Season 3","n":18,"id":"johnnywolff78"},{"op":"char","id":"fats78","name":"Fats (Sam Monte's nephew)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":22,"actor":"Phil Rubenstein","role":"Fats","id":"fats78","note":""},{"op":"char","id":"rhondawilkes78","name":"Rhonda Wilkes","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 3","n":22,"actor":"Sheila Larken","role":"Rhonda Wilkes","id":"rhondawilkes78","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"bucky","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"erskine","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"kruger","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"redskull","note":""},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":1,"actor":"","id":"antiquelady","note":""},{"op":"name","id":"adamwelsh78","name":"Capt. Adam Welsh"},{"op":"char","id":"drjasonspath78","name":"Dr. Jason Spath","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":2,"actor":"Arthur Rosenberg","role":"Dr. Jason Spath","id":"drjasonspath78","note":""},{"op":"char","id":"drjohnzeiderman78","name":"Dr. John Zeiderman","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":2,"actor":"Whit Bissell","role":"Dr. John Zeiderman","id":"drjohnzeiderman78","note":""},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"tony"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"blackknight"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"enchantress"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"executioner"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"melter"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"thor"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"hank"},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":3,"id":"janet"},{"op":"add","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":5,"actor":"","id":"jarvis","note":""},{"op":"untag","t":"The Marvel Super Heroes (1966) \u2014 Captain America","n":5,"id":"namor"},{"op":"add","t":"VisionQuest","n":6,"actor":"","id":"drjosephinecarrington","note":""},{"op":"rowedit","t":"VisionQuest","n":6,"id":"drjosephinecarrington","actor":"T'Nia Miller","note":"in Jocasta's memories"},{"op":"note","id":"drjosephinecarrington","e":"616","u":"VisionQuest#6","text":"In the memories Jocasta shows Ultron, Jo's father dies of a degenerative brain disease and she turns to neuroscience and AI. Her scanned brain becomes the blueprint for Markridge's first AI and a plan to give everyone a nanobot companion. When she falls ill with the same disease, her colleagues sell the work to Stark Industries, and the nanobots are locked away behind their biometric keys."},{"op":"untag","t":"Fantastic Four (1967 animated series)","n":2,"id":"baronhugo67"},{"op":"char","id":"jean78","name":"Jean (skydiver)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":3,"actor":"Kelly Harmon","role":"Jean","id":"jean78","note":""},{"op":"char","id":"turner78","name":"Turner (skydiving-show pilot)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":3,"actor":"Michael Swan","role":"Turner","id":"turner78","note":""},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":2,"actor":"","id":"tracee","note":"","sg":1},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":2,"actor":"","id":"keanukielbasa","note":"","sg":1},{"op":"char","id":"alex78","name":"Alex (La Fronte's associate)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":6,"actor":"Sandy McPeak","role":"Alex","id":"alex78","note":""},{"op":"char","id":"callahan78","name":"Callahan (garage owner)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Dick O'Neill","role":"Callahan","id":"callahan78","note":""},{"op":"char","id":"leo78","name":"Leo (Joe Conti's old crew chief)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Lee De Broux","role":"Leo","id":"leo78","note":""},{"op":"char","id":"danny78","name":"Danny (Clyde's partner)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Frank Doubleday","role":"Danny","id":"danny78","note":""},{"op":"char","id":"clyde78","name":"Clyde (mobster)","e":"400005"},{"op":"link","t":"The Incredible Hulk (1978) \u2014 Season 4","n":7,"actor":"Alex Rebar","role":"Clyde","id":"clyde78","note":""},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":7,"actor":"","id":"keanukielbasa","note":"","sg":1},{"op":"add","t":"Spidey and His Amazing Friends \u2014 Season 1","n":8,"actor":"","id":"keanukielbasa","note":"","sg":1},{"op":"add","t":"Spider-Man: The Video Game (1991 arcade)","n":null,"actor":"","id":"doomlmds81","note":""},{"op":"note","id":"doomlmds81","e":"TRN332","u":"Spider-Man: The Video Game (1991 arcade)","text":"Only Doom's LMDs are actually fought in this game"},{"op":"add","t":"Spider-Man: The Video Game (1991 arcade)","n":null,"actor":"","id":"venomsym","note":""}]};/*ML_USER_EDITS_END*/
   /*ML_SHARED_PICS_BEGIN*/var SHARED_PICS = {};/*ML_SHARED_PICS_END*/
-  var LEDGER_VERSION = /*ML_V*/1353/*ML_V_END*/;
+  var LEDGER_VERSION = /*ML_V*/1354/*ML_V_END*/;
   var ML_PENDING_KEY = "mlUserEditsPending1", ML_SAVED_KEY = "mlUserEditsSavedAs1";
   var ML_PENDING = [];
 
